@@ -165,3 +165,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Las pruebas de la API guardan las citas pasadas directo en la base con `CitaDentApiFactory.SaveInDatabase`, porque la API no agenda en el pasado (RN-06).
 - Dos cambios de estado simultáneos de la misma cita no se detectan; queda como límite en `docs/traspaso.md`.
 **Motivo:** quien completa una cita es quien la atendió; las reglas de tiempo evitan marcar como atendida o ausente una cita que no ha llegado, o cancelar una que ya pasó.
+
+### Disponibilidad libre: dominio, caso de uso y repositorio (1b-17b)
+- La tarea se dividió en **1b-17b** (dominio, caso de uso y repositorio) y **1b-17c** (endpoint).
+- `AvailabilityFinder` (dominio) ofrece inicios **cada 15 minutos desde el inicio de cada tramo** de trabajo, solo si el procedimiento cabe entero en el tramo. Cada inicio incluye sus sillones activos y libres, porque agendar exige uno; sin ninguno libre, no se ofrece. Es solo una consulta: al agendar se revisan otra vez las reglas.
+- **Agendar y consultar la disponibilidad comparten las reglas:** las revisiones de bloqueos, odontólogo y sillón (RN-05, RN-02 y RN-03) están ahora en `SchedulingContext` (`IsBlocked`, `IsDentistBusy` e `IsChairBusy`). `Appointment.Schedule` las usa con los mismos errores y en el mismo orden. Una prueba comprueba que se ofrece exactamente lo que `Schedule` acepta en esa cuadrícula.
+- El dominio no tiene reloj: recibe `notBefore`, y Application le pasa `ClinicClock.Now`. Empezar justo ahora se permite, como en RN-06. Un día pasado o sin atención da una lista vacía. Un odontólogo o procedimiento inexistente o inactivo da `VALIDATION`, como al agendar.
+- `SchedulingContextLoader.LoadForRangeAsync` carga los bloqueos del odontólogo y de la clínica, y las citas `Scheduled` de **todos** los odontólogos en ese día (`ListAllScheduledOverlappingAsync`), porque las de otros también ocupan sillones. Se hace una sola carga por día, no una por cada inicio.
+- `ClinicClock.DayRange(day)` convierte un día de la clínica en instantes. Solo lo usa el código nuevo; los dos listados que ya tenían su copia no se tocaron (anotado en `docs/traspaso.md`).
+**Motivo:** si cada parte tuviera su propia copia de las reglas, la pantalla podría ofrecer horas que luego se rechazan. La cuadrícula fija da horas regulares y fáciles de leer, aunque deje algún hueco.
