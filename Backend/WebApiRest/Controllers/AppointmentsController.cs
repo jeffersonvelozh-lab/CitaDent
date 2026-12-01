@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Application.Appointments;
 using Domain.Common;
@@ -10,7 +11,7 @@ namespace WebApiRest.Controllers;
 
 /// <summary>
 /// Appointments. Reception and admin book, cancel and mark no-shows; an admin or the assigned dentist completes
-/// them (RN-09); any signed-in role reads one. Errors are answered by the central
+/// them (RN-09); any signed-in role reads them and the free times. Errors are answered by the central
 /// error handling: VALIDATION (400), RN-09 (403), NOT-FOUND (404), RN-02, RN-03, RN-05 and RN-07 (409),
 /// RN-06 and RN-08 (422).
 /// </summary>
@@ -35,6 +36,26 @@ public sealed class AppointmentsController : ControllerBase
         [FromQuery] Guid? dentistId = null) =>
         handler.HandleAsync(
             new ListAppointmentsQuery(ParseDay(from, nameof(from)), ParseDay(to, nameof(to)), dentistId),
+            cancellationToken);
+
+    /// <summary>
+    /// The free times of the dentist for the procedure on <paramref name="day"/> (a clinic day, yyyy-MM-dd), every
+    /// 15 minutes from the start of each working block, each with its free chairs. Past starts are left out, and a
+    /// day without free times gives an empty list. An unknown or inactive dentist or procedure gives 400. It
+    /// reserves nothing: booking checks the rules again. Any signed-in role.
+    /// </summary>
+    [HttpGet("availability")]
+    [ProducesResponseType<IReadOnlyList<AvailableSlotDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<IReadOnlyList<AvailableSlotDto>> GetAvailability(
+        [FromServices] GetAvailabilityHandler handler,
+        CancellationToken cancellationToken,
+        [FromQuery, Required] Guid? dentistId = null,
+        [FromQuery, Required] Guid? procedureId = null,
+        [FromQuery] string? day = null) =>
+        // Model validation already answered 400 when an id is missing.
+        handler.HandleAsync(
+            new GetAvailabilityQuery(dentistId!.Value, procedureId!.Value, ParseDay(day, nameof(day))),
             cancellationToken);
 
     // Only yyyy-MM-dd, as in ScheduleBlocksController: query binding would read "01/03/2031" in US order.
