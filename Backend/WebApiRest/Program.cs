@@ -1,31 +1,56 @@
+using System.Text.Json.Serialization;
+using Application;
 using Infrastructure;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using WebApiRest.Errors;
+using WebApiRest.Json;
+using WebApiRest.Security;
+using WebApiRest.Startup;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+// Enums travel as text ("Cedula", "Passport"), not numbers; a number or an unknown name is a 400.
+// Instants must carry an offset ("-05:00" or "Z"); one without it is a 400 too.
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+    options.JsonSerializerOptions.Converters.Add(new OffsetRequiredDateTimeOffsetConverter());
+});
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddCitaDentAuthorization();
+builder.Services.AddCitaDentErrorHandling();
+builder.Services.AddApplication();
+
 builder.Services.AddHealthChecks().AddDbContextCheck<CitaDentDbContext>("postgres");
 
 var app = builder.Build();
 
-app.MapHealthChecks("/health");
+await app.SeedInitialAdminAsync();
+
+// First in the pipeline, so it catches exceptions from everything after it.
+app.UseExceptionHandler();
+
+app.MapHealthChecks("/health").AllowAnonymous();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+// Lets WebApplicationFactory<Program> find this entry point in the API tests.
+public partial class Program;

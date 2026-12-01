@@ -1,4 +1,5 @@
 using Domain.Scheduling;
+using Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,8 +14,8 @@ public sealed class DentistConfiguration : IEntityTypeConfiguration<Dentist>
         builder.HasKey(d => d.Id);
         builder.Property(d => d.Id).ValueGeneratedNever();
 
-        // The foreign key to the users table is added when the User entity exists (phase 1b).
-        builder.Property(d => d.UserId);
+        // Each dentist signs in with exactly one user account; users are deactivated, never deleted.
+        builder.HasOne<User>().WithOne().HasForeignKey<Dentist>(d => d.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(d => d.FirstName).HasMaxLength(Dentist.NameMaxLength).IsRequired();
         builder.Property(d => d.LastName).HasMaxLength(Dentist.NameMaxLength).IsRequired();
         builder.Property(d => d.Specialty).HasMaxLength(Dentist.SpecialtyMaxLength);
@@ -22,6 +23,9 @@ public sealed class DentistConfiguration : IEntityTypeConfiguration<Dentist>
         builder.Property(d => d.IsActive);
 
         builder.HasIndex(d => d.UserId).IsUnique();
+
+        // Backstop for the license check in Application, which also ignores case.
+        builder.HasIndex(d => d.LicenseNumber).IsUnique();
 
         // The weekly schedule lives in its own table and is saved and loaded together with the dentist.
         builder.OwnsMany(d => d.WeeklySchedule, hours =>
