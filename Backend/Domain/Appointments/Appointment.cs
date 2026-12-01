@@ -71,21 +71,17 @@ public sealed class Appointment : Entity<Guid>
             throw new DomainException("RN-05", "The slot is outside the dentist's working hours.");
         }
 
-        if (context.Blocks.Any(block => block.Affects(dentist.Id, slot)))
+        if (context.IsBlocked(dentist.Id, slot))
         {
             throw new DomainException("RN-05", "The slot falls in a blocked period.");
         }
 
-        var overlapping = context.ExistingAppointments
-            .Where(a => a.Status == AppointmentStatus.Scheduled && a.Slot.OverlapsWith(slot))
-            .ToList();
-
-        if (overlapping.Any(a => a.DentistId == dentist.Id))
+        if (context.IsDentistBusy(dentist.Id, slot))
         {
             throw new DomainException("RN-02", "The dentist already has an appointment in that time.");
         }
 
-        if (overlapping.Any(a => a.ChairId == chair.Id))
+        if (context.IsChairBusy(chair.Id, slot))
         {
             throw new DomainException("RN-03", "The chair is already occupied in that time.");
         }
@@ -141,7 +137,8 @@ public sealed class Appointment : Entity<Guid>
         }
     }
 
-    private static void EnsureActive(bool isActive, string what)
+    // Shared with AvailabilityFinder.
+    internal static void EnsureActive(bool isActive, string what)
     {
         if (!isActive)
         {
