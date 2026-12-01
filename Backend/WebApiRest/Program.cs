@@ -31,6 +31,7 @@ builder.Services.AddHealthChecks().AddDbContextCheck<CitaDentDbContext>("postgre
 var app = builder.Build();
 
 await app.SeedInitialAdminAsync();
+await app.SeedDemoDataAsync();
 
 // First in the pipeline, so it catches exceptions from everything after it.
 app.UseExceptionHandler();
