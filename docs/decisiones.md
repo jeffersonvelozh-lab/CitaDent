@@ -180,3 +180,14 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Los ids son `[Required] Guid?`, como en el `POST`: si falta uno, la respuesta 400 dice cuál. Con `Guid` llegaría un id vacío y el error diría que no existe. El día se lee como texto y solo acepta `yyyy-MM-dd`, igual que en la agenda.
 - Las pruebas de la API no repiten la omisión de horas pasadas del mismo día, porque la API usa el reloj real y el resultado dependería de la hora en que se ejecuten; ya se prueba en el dominio y en Application con una hora fija.
 **Motivo:** quien consulta la agenda también necesita ver los horarios libres, y un parámetro que falta debe dar un error claro.
+
+### Datos de demostración (1b-18a)
+- La tarea 1b-18 se dividió en **1b-18a** (datos de demostración) y **1b-18b** (medir las consultas de agenda). Con 12 pacientes y ninguna cita no se puede medir nada útil: en tablas tan pequeñas PostgreSQL normalmente lee todo, haya índice o no.
+- `DemoDataSeeding` (WebApiRest) decide dónde se siembra: solo en `Development` y con `Seed:Demo:Password` configurada. Revisa primero el entorno, así que en los demás la contraseña no tiene efecto. Las cuatro cuentas la comparten; va en user-secrets y nunca en el repo.
+- `SeedDemoDataHandler` (Application) siembra solo si no hay odontólogos, sillones, procedimientos ni pacientes, ni siquiera inactivos. Los usuarios no cuentan, porque el Admin inicial se crea antes. Si un correo de demo ya está en uso, no crea nada.
+- El manejador usa las entidades y los repositorios, no los demás casos de uso, porque cada uno guarda por separado. Así se guarda una sola vez, todo o nada, y las reglas del dominio (RN-10, RN-12, RN-16) se aplican igual. Los datos están en `DemoDataSet`, separados de la lógica.
+- Se agrega un usuario de Recepción para poder agendar aunque no haya un Admin configurado. No hay Admin de demo, porque ya existe `Seed:Admin`. Tampoco hay citas: las fechas fijas quedarían en el pasado.
+- Los datos son inventados: correos `@citadent.test` (dominio reservado), teléfonos que empiezan con ocho ceros y cédulas de una secuencia artificial con dígito verificador válido. No se puede garantizar que ninguna cédula coincida con una real, y no se consultan en ningún servicio. La fecha de nacimiento de los menores se calcula desde la fecha actual de la clínica.
+- La API no aplica migraciones al arrancar; sigue siendo un paso manual. Con la siembra activada, si faltan las tablas o la base no responde, la API no arranca.
+- Las pruebas de la API arrancan en `Development`, que también lee la configuración y los user-secrets de quien las ejecuta. Por eso, antes de cada arranque que pueda sembrar, arrancan la API con las siembras apagadas y comprueban que usa la base temporal.
+**Motivo:** quien descarga el proyecto puede probarlo enseguida, sin arriesgar datos existentes ni otros entornos.
