@@ -23,7 +23,10 @@ public class ClinicTimeZoneTests(CitaDentApiFactory factory) : IClassFixture<Cit
         var zone = ClinicTimeZone.Resolve(Settings(timeZone));
 
         Assert.Equal(TimeSpan.FromHours(-5), zone.BaseUtcOffset);
-        Assert.False(zone.SupportsDaylightSavingTime);
+
+        // SupportsDaylightSavingTime is true on Linux: IANA data includes Ecuador's 1992-93 DST.
+        Assert.Equal(TimeSpan.FromHours(-5), zone.GetUtcOffset(new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero)));
+        Assert.Equal(TimeSpan.FromHours(-5), zone.GetUtcOffset(new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero)));
     }
 
     [Fact]
