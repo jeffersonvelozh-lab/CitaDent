@@ -1,7 +1,7 @@
 # CitaDent: documento de traspaso
 
-> Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent desde la Fase 1b".
-> Última actualización: 2026-11-20, fin de la Fase 1a.
+> Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent desde la Fase 1c".
+> Última actualización: 2026-12-15, fin de la Fase 1b.
 
 ## Qué es
 Aplicación web para un consultorio odontológico. Proyecto de portafolio (reinicio de MediCita). Autor: Jefferson (Ecuador; stack .NET/C#, Angular, SQL Server, TypeScript; aprendiendo Java).
@@ -22,14 +22,15 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 - Datos de demostración (opcionales, solo en Development): una sola vez desde `Backend/`, `dotnet user-secrets set "Seed:Demo:Password" "<contraseña>" --project WebApiRest` (mínimo 12 caracteres). Al arrancar, si no hay odontólogos, sillones, procedimientos ni pacientes (ni siquiera inactivos), la API crea 3 odontólogos, 2 sillones, 8 procedimientos, 12 pacientes y un usuario de Recepción, sin citas. La base debe tener las migraciones aplicadas; la API no las aplica. Las 4 cuentas usan esa contraseña: `recepcion.demo@citadent.test`, `valeria.demo@citadent.test`, `andres.demo@citadent.test` y `lucia.demo@citadent.test`. No hay un Admin de demo: se usa `Seed:Admin`. Los miércoles de 09:00 a 12:00 atienden los tres odontólogos, para probar la falta de sillón (RN-03). Sin la contraseña se omite con un aviso en el log; con una corta la API no arranca. Cambiar la clave después no cambia la contraseña de las cuentas ya creadas.
 - Endpoints disponibles: `POST /api/auth/login` (anónimo); `/api/procedures` (GET para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin). `/api/patients` (`GET` con `term`, `includeInactive`, `page` y `pageSize`, y `GET /{id}`, para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin y Reception; no hay DELETE, RN-11). `/api/chairs` (GET con `includeInactive` y `GET /{id}` para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin; no hay DELETE). `/api/dentists` (GET con `includeInactive` y `GET /{id}`, con el horario, para cualquier rol; `POST` crea el odontólogo y su usuario, `PUT /{id}` edita nombre, apellido, licencia y especialidad (y el nombre completo de su usuario), `PUT /{id}/schedule` reemplaza el horario con un arreglo `[{ day, start, end }]` y `POST /{id}/activate|deactivate` activa o desactiva al odontólogo junto con su usuario; todos solo Admin; no hay DELETE). `/api/schedule-blocks` (`GET` con `from` y `to` obligatorios, días de la clínica en `yyyy-MM-dd`, ambos incluidos y máximo 366 días, más `dentistId` e `includeClinicWide` (por defecto true), y `GET /{id}`, para cualquier rol; `POST` con `{ dentistId, startsAt, endsAt, reason }`, donde `dentistId` nulo bloquea toda la clínica, y `DELETE /{id}`, para Admin y Recepción; responde los instantes en UTC). `/api/appointments` (`GET` con `from` y `to` obligatorios, días de la clínica en `yyyy-MM-dd`, ambos incluidos y máximo 31 días, más `dentistId`, para cualquier rol: la agenda en todos los estados, ordenada por inicio, con los nombres de paciente, odontólogo, sillón y procedimiento; `GET /availability` con `dentistId`, `procedureId` y `day` (día de la clínica en `yyyy-MM-dd`), los tres obligatorios, para cualquier rol: los inicios libres cada 15 minutos como `{ startsAt, endsAt, freeChairs: [{ id, name }] }`, sin horas pasadas (lista vacía si no hay; 400 si el odontólogo o el procedimiento no existe o está inactivo); `POST` con `{ patientId, dentistId, chairId, procedureId, startsAt }` para Admin y Recepción: el fin lo da el procedimiento y quien agenda sale del token; `GET /{id}` para cualquier rol; `POST /{id}/cancel` con `{ reason }` y `POST /{id}/no-show` para Admin y Recepción; `POST /{id}/complete` para Admin y el odontólogo asignado (otro odontólogo recibe 403 `RN-09`); se cancela solo antes del inicio y se completa o marca inasistencia solo desde el inicio (400); RN-02, RN-03, RN-05 y RN-07 responden 409, RN-06 y RN-08 responden 422). `/api/users`, todo solo Admin: `GET` (`includeInactive` y `role` por nombre), `GET /{id}`, `POST` (cuentas de Recepción y Admin), `PUT /{id}/email`, `PUT /{id}/full-name` (no para cuentas de odontólogos), `PUT /{id}/password` (204), `PUT /{id}/role` (solo Admin ↔ Recepción) y `POST /{id}/activate|deactivate` (no para cuentas de odontólogos); nunca devuelve el hash, no hay DELETE y quitar o desactivar al último Admin activo da 409 `LAST-ADMIN`. Los enums viajan como texto, y los instantes (`DateTimeOffset`) deben llevar desfase (`-05:00` o `Z`): sin él la API responde 400.
 - `dotnet ef` se ejecuta desde `Backend/` con `--project Infrastructure --startup-project WebApiRest`.
-- Documentación de la API (solo en Development): Swagger UI en `/swagger` y el documento en `/openapi/v1.json`. Para probar endpoints protegidos: `POST /api/auth/login`, copiar el `token` y pegarlo en **Authorize** (sin escribir `Bearer`).
+- Documentación de la API (solo en Development): Swagger UI en `/swagger` y el documento en `/openapi/v1.json`. Para probar endpoints protegidos: `POST /api/auth/login`, copiar el `accessToken` y pegarlo en **Authorize** (sin escribir `Bearer`).
 - `dotnet test`: 1191 pruebas (219 de dominio, 336 de Application, 139 de Infrastructure y 497 de la API en `Tests/WebApiRest.Tests`; las de Infrastructure y API necesitan la base del compose y crean una base temporal por clase de pruebas).
 
 ## Estructura (Backend)
 - `Domain/`: Common (Entity, DomainException, TimeRange, Guard), Procedures, Patients (EcuadorianId), Scheduling (Dentist, WorkingHours, Chair, ScheduleBlock), Appointments (Appointment, AppointmentStatus, SchedulingContext).
 - `Infrastructure/`: DependencyInjection, Persistence/CitaDentDbContext, Configurations/*, Migrations (InitialCreate, AddCoreTables, AddAppointmentOverlapConstraints, AddUsers, AddDentistLicenseUniqueIndex, AddAppointmentEndsAtIndex).
 - `tools/perf/`: scripts para medir las consultas de agenda en una base temporal (`agenda-load.sql` siembra citas y bloqueos ficticios; `agenda-explain.sql` muestra los planes). Cómo usarlos: encabezado de cada script y entrada 1b-18b de `docs/decisiones.md`.
-- `Tests/`: Domain.Tests, Application.Tests, Infrastructure.Tests, WebApiRest.Tests (`WebApplicationFactory`; reutiliza `PostgresFixture` enlazado).
+- `Tests/`: Domain.Tests, Application.Tests, Infrastructure.Tests, WebApiRest.Tests (`WebApplicationFactory`; reutiliza `PostgresFixture` enlazado; el recorrido completo por HTTP está en `EndToEnd/`).
+- `WebApiRest/`: controladores delgados, `Contracts/` (cuerpos de solicitud), `Errors/` (traducción a `ProblemDetails`), `Security/` (JWT y políticas), `OpenApi/` (esquema Bearer del documento OpenAPI) y `Startup/` (siembras).
 - `Directory.Build.props`: net10.0, Nullable, TreatWarningsAsErrors.
 
 ## Convenciones del dominio
@@ -43,25 +44,26 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 
 ## Reglas de negocio (RN-01..RN-19)
 Agenda RN-01..09, pacientes RN-10..12, clínico RN-13..15, catálogo RN-16, tratamientos RN-17, pagos RN-18..19.
-Pertenecen a Application: RN-06 (no agendar en el pasado), RN-09 (quién completa la cita), RN-11. El detalle completo está en el documento "CitaDent — Plan del proyecto" (Claude Docs).
+Pertenecen a Application: RN-06 (no agendar en el pasado), RN-09 (quién completa la cita), RN-11. El texto completo está en `docs/reglas-de-negocio.md`.
 
 ## Base de datos (estado actual)
-Tablas: procedures, patients, dentists, dentist_schedules, chairs, schedule_blocks, appointments.
+Tablas: users, procedures, patients, dentists, dentist_schedules, chairs, schedule_blocks, appointments.
 Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_appointments_chair_no_overlap` sobre `tstzrange(starts_at, ends_at, '[)') WHERE status = 1`. Índice B-tree `ix_appointments_ends_at` para la agenda (1b-18b).
 
 ## Hoja de ruta
 - Fase 0 (cimientos): hecha.
-- **Fase 1a (dominio + BD): hecha.**
-- Fase 1b (API + JWT con roles Reception/Dentist/Admin): siguiente.
-- Fase 1c (pantallas Angular), 1d (clínico/odontograma).
+- Fase 1a (dominio + BD): hecha.
+- **Fase 1b (API + JWT con roles Reception/Dentist/Admin): hecha.** Resumen y deudas en la entrada "Cierre de la Fase 1b" de `docs/decisiones.md`.
+- Fase 1c (pantallas Angular): siguiente. Luego 1d (clínico/odontograma).
 - Fase 2: planes de tratamiento, pagos, adjuntos, recordatorios.
 
-## Siguiente paso: Fase 1b
-1. Entidad `User` + migración; FKs pendientes: `dentists.user_id`, `appointments.created_by_user_id`.
-2. Autenticación JWT con roles.
-3. Casos de uso en Application (RN-06, RN-09, RN-11, unicidad), cargando el `SchedulingContext` solo con registros cercanos.
-4. Endpoints: pacientes, catálogo, dentistas, sillones, agendar/cancelar citas.
-5. Pruebas de Application y de la API.
+## Siguiente paso: Fase 1c
+Tareas 1c-01 a 1c-10 en `docs/plan-de-trabajo.md`. Lo que el frontend necesita saber de la API:
+1. Login con `POST /api/auth/login`; el token va en `Authorization: Bearer <token>` y el rol viene en la respuesta (`Admin`, `Reception` o `Dentist`).
+2. Los errores llegan como `ProblemDetails` con la extensión `code` (`RN-xx`, `VALIDATION`, `NOT-FOUND`, `DUPLICATE`, `LAST-ADMIN`); el frontend los traduce a español (1c-03).
+3. Los enums viajan como texto y los instantes con desfase (`-05:00` o `Z`); los días de la agenda, como `yyyy-MM-dd`.
+4. Swagger UI (`/swagger`, en Development) muestra todos los endpoints y permite probarlos con el token.
+5. Primera tarea de limpieza pendiente: borrar `WeatherForecastController` y `WeatherForecast.cs`, de la plantilla.
 
 ## Límites conocidos
 - La regla de "al menos un Admin activo" se revisa en Application sin bloqueo: si dos Admins se desactivan o degradan uno al otro al mismo tiempo, podría no quedar ninguno. La siembra del Admin inicial no lo arregla, porque solo actúa si no existe ningún Admin (ni siquiera inactivo); habría que reactivarlo directamente en la base.
