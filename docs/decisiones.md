@@ -224,3 +224,9 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Alternativa no usada:** reescribir las consultas con `tstzrange(starts_at, ends_at) && tstzrange(...)` y un índice GiST resolvería también los días antiguos, pero cambia los repositorios y EF no lo traduce directamente. Queda para cuando haga falta.
 - Prueba: `AppointmentIndexTests` comprueba que las migraciones crean el índice. No hay pruebas de rendimiento en `dotnet test`, porque dependen de la máquina; la medición se repite con los scripts de `Backend/tools/perf/`.
 **Motivo:** la agenda del día es la pantalla más usada, y sin índice su costo crecía con cada año de historia; un índice de una columna lo corta sin cambiar código, y donde no se notaba nada (bloqueos) no se agrega.
+
+### Vulnerabilidad en Microsoft.Bcl.Cryptography
+- La auditoría de NuGet marcó `Microsoft.Bcl.Cryptography` 10.0.2 con gravedad alta (GHSA-jhxf-6qff-p2jg). No es una referencia directa: la trae `Microsoft.IdentityModel.Tokens` 8.23.0, que usan los JWT.
+- Se fija la **10.0.16** (estable, de la línea de .NET 10) en `Infrastructure` y `WebApiRest`; los proyectos de pruebas la heredan por sus referencias. Se descartó la `11.0.0-rc.3`, porque es una versión preliminar de .NET 11.
+- Cuando `Microsoft.IdentityModel.*` traiga por sí solo una versión corregida, se puede quitar esta referencia.
+**Motivo:** cerrar la vulnerabilidad sin depender de una versión preliminar. `NU1901`..`NU1904` siguen como advertencias en `Directory.Build.props`, así que hay que revisarlas en cada compilación.
