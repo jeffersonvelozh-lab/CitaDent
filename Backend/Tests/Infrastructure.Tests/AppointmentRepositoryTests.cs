@@ -105,6 +105,51 @@ public class AppointmentRepositoryTests(PostgresFixture fixture) : IClassFixture
         Assert.Empty(context.ChangeTracker.Entries());
     }
 
+    // Every dentist and chair, for availability. Each test uses its own week, because other tests' appointments
+    // would also be listed.
+
+    private async Task<List<Guid>> ListAllIdsAsync(TimeRange range)
+    {
+        await using var context = fixture.CreateContext();
+        var list = await new AppointmentRepository(context).ListAllScheduledOverlappingAsync(range);
+        Assert.Empty(context.ChangeTracker.Entries());
+        return list.Select(a => a.Id).ToList();
+    }
+
+    private static TimeRange NineToTenOn(int weeksLater) =>
+        new(MondayAt(9, 0).AddDays(7 * weeksLater), MondayAt(10, 0).AddDays(7 * weeksLater));
+
+    [Fact]
+    public async Task ListAll_ReturnsTheAppointmentsOfEveryDentistAndChair_OrderedByStart_Untracked()
+    {
+        var range = NineToTenOn(weeksLater: 20);
+        var inside = Save(ScheduleBlindly(fixture, SaveDentist(), SaveChair(), range.Start.AddMinutes(15)));
+        var acrossTheEnd = Save(ScheduleBlindly(fixture, SaveDentist(), SaveChair(), range.End.AddMinutes(-15)));
+        var acrossTheStart = Save(ScheduleBlindly(fixture, SaveDentist(), SaveChair(), range.Start.AddMinutes(-15)));
+
+        Assert.Equal([acrossTheStart.Id, inside.Id, acrossTheEnd.Id], await ListAllIdsAsync(range));
+    }
+
+    [Fact]
+    public async Task ListAll_LeavesOutAppointmentsThatNoLongerOccupyTimeOrOnlyTouchTheRange()
+    {
+        var range = NineToTenOn(weeksLater: 21);
+        var (dentist, chair) = (SaveDentist(), SaveChair());
+
+        var cancelled = ScheduleBlindly(fixture, dentist, chair, range.Start);
+        cancelled.Cancel("El paciente no puede asistir");
+        var completed = ScheduleBlindly(fixture, dentist, chair, range.Start);
+        completed.Complete();
+        var noShow = ScheduleBlindly(fixture, dentist, chair, range.Start);
+        noShow.MarkNoShow();
+        fixture.Save(cancelled, completed, noShow);
+
+        Save(ScheduleBlindly(fixture, dentist, chair, range.Start.AddMinutes(-30))); // Ends when the range starts (RN-04).
+        Save(ScheduleBlindly(fixture, dentist, chair, range.End)); // Starts when the range ends.
+
+        Assert.Empty(await ListAllIdsAsync(range));
+    }
+
     // The agenda: every state, with the names joined, filtered by range and optionally by dentist.
 
     private async Task<IReadOnlyList<AgendaItemDto>> ListAgendaAsync(TimeRange range, Guid? dentistId)

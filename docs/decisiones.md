@@ -165,3 +165,89 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Las pruebas de la API guardan las citas pasadas directo en la base con `CitaDentApiFactory.SaveInDatabase`, porque la API no agenda en el pasado (RN-06).
 - Dos cambios de estado simultáneos de la misma cita no se detectan; queda como límite en `docs/traspaso.md`.
 **Motivo:** quien completa una cita es quien la atendió; las reglas de tiempo evitan marcar como atendida o ausente una cita que no ha llegado, o cancelar una que ya pasó.
+
+### Disponibilidad libre: dominio, caso de uso y repositorio (1b-17b)
+- La tarea se dividió en **1b-17b** (dominio, caso de uso y repositorio) y **1b-17c** (endpoint).
+- `AvailabilityFinder` (dominio) ofrece inicios **cada 15 minutos desde el inicio de cada tramo** de trabajo, solo si el procedimiento cabe entero en el tramo. Cada inicio incluye sus sillones activos y libres, porque agendar exige uno; sin ninguno libre, no se ofrece. Es solo una consulta: al agendar se revisan otra vez las reglas.
+- **Agendar y consultar la disponibilidad comparten las reglas:** las revisiones de bloqueos, odontólogo y sillón (RN-05, RN-02 y RN-03) están ahora en `SchedulingContext` (`IsBlocked`, `IsDentistBusy` e `IsChairBusy`). `Appointment.Schedule` las usa con los mismos errores y en el mismo orden. Una prueba comprueba que se ofrece exactamente lo que `Schedule` acepta en esa cuadrícula.
+- El dominio no tiene reloj: recibe `notBefore`, y Application le pasa `ClinicClock.Now`. Empezar justo ahora se permite, como en RN-06. Un día pasado o sin atención da una lista vacía. Un odontólogo o procedimiento inexistente o inactivo da `VALIDATION`, como al agendar.
+- `SchedulingContextLoader.LoadForRangeAsync` carga los bloqueos del odontólogo y de la clínica, y las citas `Scheduled` de **todos** los odontólogos en ese día (`ListAllScheduledOverlappingAsync`), porque las de otros también ocupan sillones. Se hace una sola carga por día, no una por cada inicio.
+- `ClinicClock.DayRange(day)` convierte un día de la clínica en instantes. Solo lo usa el código nuevo; los dos listados que ya tenían su copia no se tocaron (anotado en `docs/traspaso.md`).
+**Motivo:** si cada parte tuviera su propia copia de las reglas, la pantalla podría ofrecer horas que luego se rechazan. La cuadrícula fija da horas regulares y fáciles de leer, aunque deje algún hueco.
+
+### Disponibilidad libre: endpoint (1b-17c)
+- `GET /api/appointments/availability` recibe `dentistId`, `procedureId` y `day`, todos obligatorios, y está disponible para cualquier rol, como las demás consultas de la agenda. Agendar sigue siendo solo para Admin y Recepción.
+- Los ids son `[Required] Guid?`, como en el `POST`: si falta uno, la respuesta 400 dice cuál. Con `Guid` llegaría un id vacío y el error diría que no existe. El día se lee como texto y solo acepta `yyyy-MM-dd`, igual que en la agenda.
+- Las pruebas de la API no repiten la omisión de horas pasadas del mismo día, porque la API usa el reloj real y el resultado dependería de la hora en que se ejecuten; ya se prueba en el dominio y en Application con una hora fija.
+**Motivo:** quien consulta la agenda también necesita ver los horarios libres, y un parámetro que falta debe dar un error claro.
+
+### Datos de demostración (1b-18a)
+- La tarea 1b-18 se dividió en **1b-18a** (datos de demostración) y **1b-18b** (medir las consultas de agenda). Con 12 pacientes y ninguna cita no se puede medir nada útil: en tablas tan pequeñas PostgreSQL normalmente lee todo, haya índice o no.
+- `DemoDataSeeding` (WebApiRest) decide dónde se siembra: solo en `Development` y con `Seed:Demo:Password` configurada. Revisa primero el entorno, así que en los demás la contraseña no tiene efecto. Las cuatro cuentas la comparten; va en user-secrets y nunca en el repo.
+- `SeedDemoDataHandler` (Application) siembra solo si no hay odontólogos, sillones, procedimientos ni pacientes, ni siquiera inactivos. Los usuarios no cuentan, porque el Admin inicial se crea antes. Si un correo de demo ya está en uso, no crea nada.
+- El manejador usa las entidades y los repositorios, no los demás casos de uso, porque cada uno guarda por separado. Así se guarda una sola vez, todo o nada, y las reglas del dominio (RN-10, RN-12, RN-16) se aplican igual. Los datos están en `DemoDataSet`, separados de la lógica.
+- Se agrega un usuario de Recepción para poder agendar aunque no haya un Admin configurado. No hay Admin de demo, porque ya existe `Seed:Admin`. Tampoco hay citas: las fechas fijas quedarían en el pasado.
+- Los datos son inventados: correos `@citadent.test` (dominio reservado), teléfonos que empiezan con ocho ceros y cédulas de una secuencia artificial con dígito verificador válido. No se puede garantizar que ninguna cédula coincida con una real, y no se consultan en ningún servicio. La fecha de nacimiento de los menores se calcula desde la fecha actual de la clínica.
+- La API no aplica migraciones al arrancar; sigue siendo un paso manual. Con la siembra activada, si faltan las tablas o la base no responde, la API no arranca.
+- Las pruebas de la API arrancan en `Development`, que también lee la configuración y los user-secrets de quien las ejecuta. Por eso, antes de cada arranque que pueda sembrar, arrancan la API con las siembras apagadas y comprueban que usa la base temporal.
+**Motivo:** quien descarga el proyecto puede probarlo enseguida, sin arriesgar datos existentes ni otros entornos.
+
+### Medir las consultas de agenda (1b-18b)
+- **Cómo se midió:** en una base temporal (`citadent_perf`) del contenedor del compose, con las migraciones aplicadas y datos ficticios de `Backend/tools/perf/agenda-load.sql`: 3 odontólogos, 2 sillones, 2000 pacientes, citas de 30 minutos de lunes a viernes de 08:00 a 18:00 (85 % de los turnos ocupados, sin cruces) y bloqueos de odontólogo y de clínica. El SQL de `agenda-explain.sql` es el que genera EF Core, capturado de su registro llamando a los repositorios; se midió con `EXPLAIN (ANALYZE, BUFFERS)`, en la segunda pasada (datos ya en memoria). Los tiempos son solo de PostgreSQL, sin red ni EF.
+- **Volúmenes:** realista, 5 años de historia más 6 meses futuros (48 629 citas, 3 960 `Scheduled`, 1 850 bloqueos); estrés, 50 años (446 906 citas, 16 610 bloqueos). Día futuro: 2027-01-13; día pasado: 2024-03-13.
+- **Antes (sin índice nuevo):**
+
+  | Consulta | 50 000 citas | 450 000 citas | Plan |
+  |---|---|---|---|
+  | Agenda, 1 día, todos | 3,5 ms | 19 ms | recorrido completo de `appointments` |
+  | Agenda, 1 día, un odontólogo | 1,7 ms | 10,7 ms | índice `dentist_id`: un tercio de la tabla |
+  | Agenda, 31 días | 3,7 ms | 19 ms | recorrido completo |
+  | Disponibilidad (1 día) | 1,1 ms | 1,2 ms | índice parcial de la `EXCLUDE` (todas las `Scheduled`) |
+  | Contexto para agendar | 0,5 ms | 0,6 ms | índices parciales de las dos `EXCLUDE` |
+  | Bloqueos (las 4 variantes) | < 0,3 ms | < 1,3 ms | recorrido o índice `dentist_id` |
+
+  Ninguna pasaba de 10 ms con el volumen realista, pero la agenda leía la tabla entera y crecía con la historia: 10 veces más citas, 5 veces más tiempo.
+- **Por qué no `starts_at`:** la condición `starts_at < fin` la cumple casi toda la historia, así que PostgreSQL ignoró un índice en `starts_at` (se probó). En cambio, `start < ends_at` solo la cumplen las citas desde ese día, y para hoy y los días siguientes son pocas.
+- **Decisión: migración `AddAppointmentEndsAtIndex`** con un índice B-tree `ix_appointments_ends_at`, escrito en SQL porque las columnas son de la propiedad compleja `Slot` (como las `EXCLUDE`). No se tocan las consultas.
+- **Después (con el índice):**
+
+  | Consulta | 50 000, día futuro | 450 000, día futuro | 450 000, día pasado |
+  |---|---|---|---|
+  | Agenda, 1 día, todos | 1,4 ms | 1,8 ms | 8,3 ms |
+  | Agenda, 1 día, un odontólogo | 1,7 ms | 3,9 ms | 3,9 ms |
+  | Agenda, 31 días | 1,6 ms | 2,9 ms | 9,8 ms |
+  | Disponibilidad | 1,0 ms | 1,8 ms | 2,6 ms |
+  | Contexto para agendar | 0,4 ms | 0,9 ms | 2,4 ms |
+
+  Con 50 000 citas, un día de hace casi 3 años sigue leyendo la tabla (3,8 ms, igual que antes): el índice solo se usa cuando descarta la mayor parte de la historia. La disponibilidad y el contexto quedaron un poco más lentos con 450 000 citas (PostgreSQL combina el índice nuevo con el de la `EXCLUDE`), siempre por debajo de 3 ms.
+- **Bloqueos: sin índice.** Con 16 000 bloqueos (unos 30 veces lo esperable) ninguna variante pasa de 1,5 ms.
+- **Alternativa no usada:** reescribir las consultas con `tstzrange(starts_at, ends_at) && tstzrange(...)` y un índice GiST resolvería también los días antiguos, pero cambia los repositorios y EF no lo traduce directamente. Queda para cuando haga falta.
+- Prueba: `AppointmentIndexTests` comprueba que las migraciones crean el índice. No hay pruebas de rendimiento en `dotnet test`, porque dependen de la máquina; la medición se repite con los scripts de `Backend/tools/perf/`.
+**Motivo:** la agenda del día es la pantalla más usada, y sin índice su costo crecía con cada año de historia; un índice de una columna lo corta sin cambiar código, y donde no se notaba nada (bloqueos) no se agrega.
+
+### Vulnerabilidad en Microsoft.Bcl.Cryptography
+- La auditoría de NuGet marcó `Microsoft.Bcl.Cryptography` 10.0.2 con gravedad alta (GHSA-jhxf-6qff-p2jg). No es una referencia directa: la trae `Microsoft.IdentityModel.Tokens` 8.23.0, que usan los JWT.
+- Se fija la **10.0.16** (estable, de la línea de .NET 10) en `Infrastructure` y `WebApiRest`; los proyectos de pruebas la heredan por sus referencias. Se descartó la `11.0.0-rc.3`, porque es una versión preliminar de .NET 11.
+- Cuando `Microsoft.IdentityModel.*` traiga por sí solo una versión corregida, se puede quitar esta referencia.
+**Motivo:** cerrar la vulnerabilidad sin depender de una versión preliminar. `NU1901`..`NU1904` siguen como advertencias en `Directory.Build.props`, así que hay que revisarlas en cada compilación.
+
+### OpenAPI y Swagger UI (1b-19a)
+- La tarea 1b-19 se dividió en **1b-19a** (OpenAPI y Swagger UI) y **1b-19b** (pruebas de extremo a extremo).
+- El documento lo sigue generando `Microsoft.AspNetCore.OpenApi` (`/openapi/v1.json`). Para verlo se agregó **`Swashbuckle.AspNetCore.SwaggerUI` 11.0.1**, solo la interfaz: licencia MIT, sin dependencias, no genera el documento. Ambos se publican **solo en Development**, en `/swagger`, sin pedir token.
+- `BearerSecurityTransformer` (`WebApiRest/OpenApi`) declara el esquema `Bearer` (HTTP, JWT) y lo exige en cada operación sin `[AllowAnonymous]`, porque la política por defecto pide sesión en todo. No documenta qué rol exige cada política ni las respuestas de error (400, 404, 409 y 422 con `code`); queda para cuando el frontend lo necesite.
+- Las pruebas (`OpenApiDocumentTests`) leen el documento con `IOpenApiDocumentProvider` (clave `v1`) en vez de pedir `/openapi/v1.json`, porque la fábrica arranca en `Testing` y así no hay que publicarlo en otro entorno. Comprueban el esquema, que todas las operaciones de `/api/` salvo el login lo exigen y que están los endpoints principales.
+- `WeatherForecastController`, de la plantilla, sigue en el proyecto y aparece en Swagger; borrarlo queda para una tarea aparte.
+**Motivo:** quien prueba la API (o el frontend en 1c) ve en un solo lugar qué endpoints hay y cuáles piden token, y puede llamarlos con su token desde el navegador.
+
+### Pruebas de extremo a extremo de la API (1b-19b)
+- `AppointmentJourneyTests` (`Tests/WebApiRest.Tests/EndToEnd`) recorre la API **solo por HTTP y con tokens del login**: sin `SaveInDatabase` ni tokens emitidos por la prueba. El Admin sembrado crea procedimiento, sillón y odontólogo con horario; Recepción (contraseña real) crea un paciente, pide la disponibilidad, agenda en el primer horario ofrecido, ve la cita en la agenda con los nombres, la cancela con motivo y ve que el horario vuelve a ofrecerse. Otra prueba corta comprueba que agendar sin sesión da 401.
+- Es **una sola prueba larga**, porque su valor está en encadenar los pasos (cada uno usa los ids que devolvió el anterior); los comentarios numerados y los mensajes de `Assert` dicen dónde falla. Los casos de cada endpoint siguen en sus propias pruebas.
+- Usa un día fijo futuro (miércoles 4 de diciembre de 2030), como las pruebas de disponibilidad, porque la API usa el reloj real. No incluye al odontólogo: completar exige que la cita ya haya empezado, lo que con el reloj real no se puede.
+**Motivo:** las pruebas por endpoint no muestran que las piezas encajan como las usará el frontend; este recorrido sí, y falla si un paso deja de entregar lo que el siguiente necesita.
+
+### Cierre de la Fase 1b (1b-20)
+- **Qué quedó:** API REST con JWT y tres roles (Admin, Recepción, Odontólogo); usuarios con regla del último Admin; catálogo (procedimientos, sillones, odontólogos con horario); pacientes con búsqueda paginada; bloqueos de agenda; agenda, disponibilidad, agendar, cancelar, completar e inasistencia, con RN-01..RN-09 entre dominio, Application y las restricciones `EXCLUDE`; siembra del Admin inicial y datos de demostración; OpenAPI con Swagger UI; consultas de agenda medidas y con el índice que hacía falta.
+- **Verificación:** 1191 pruebas (219 de dominio, 336 de Application, 139 de Infrastructure y 497 de la API, incluido el recorrido de extremo a extremo), en verde también con la configuración de la CI (`dotnet build -c Release` y `dotnet test -c Release`) en Windows. La CI corre en Linux al abrir el PR; ese resultado y la etiqueta `fase-1b` (sobre el commit fusionado en `main`) los cierra Jefferson.
+- **Deudas que pasan a la siguiente fase** (detalle en "Límites conocidos" de `docs/traspaso.md`): tokens que siguen valiendo tras desactivar o cambiar un usuario; la regla del último Admin sin bloqueo; dos cambios de estado simultáneos de una cita (falta token de concurrencia); los bloqueos no revisan las citas ya agendadas; huecos de la cuadrícula de disponibilidad; búsqueda de pacientes sensible a tildes; la conversión de días copiada en dos manejadores; la agenda de días muy antiguos sin índice útil, y `WeatherForecast` de la plantilla (se borra en 1c).
+- No se crean etiquetas para las fases 0 y 1a.
+**Motivo:** dejar la fase en un punto claro desde el cual empezar el frontend: qué ofrece la API, cómo se prueba y qué se sabe que falta.
