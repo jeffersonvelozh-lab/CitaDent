@@ -35,6 +35,22 @@ public sealed class AppointmentRepository(CitaDentDbContext context) : IAppointm
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Appointment>> ListAllScheduledOverlappingAsync(
+        TimeRange range,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(range);
+
+        var start = range.Start;
+        var end = range.End;
+
+        return await context.Appointments.AsNoTracking()
+            .Where(a => a.Status == AppointmentStatus.Scheduled && a.Slot.Start < end && start < a.Slot.End)
+            .OrderBy(a => a.Slot.Start)
+            .ThenBy(a => a.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<AgendaItemDto>> ListAgendaAsync(
         TimeRange range,
         Guid? dentistId,

@@ -86,4 +86,28 @@ public class SchedulingContextLoaderTests
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() => Loader.LoadAsync(DentistId, ChairId, null!));
     }
+
+    [Fact]
+    public async Task LoadForRange_TakesTheBlocksOfTheDentistAndTheClinic_AndEveryAppointment()
+    {
+        var own = SeedBlock(DentistId, 8, 10);
+        var clinic = SeedBlock(null, 9, 12);
+        SeedBlock(Guid.CreateVersion7(), 8, 10); // Another dentist.
+        SeedBlock(DentistId, 10, 12); // Later that day.
+        var ofAnotherDentist = ScheduleAnAppointment();
+        _appointments.Overlapping.Add(ofAnotherDentist);
+
+        var context = await Loader.LoadForRangeAsync(DentistId, Slot);
+
+        Assert.Equal(TestClinic.Ecuador, context.ClinicTimeZone);
+        Assert.Equal([own.Id, clinic.Id], context.Blocks.Select(b => b.Id));
+        Assert.Equal(Slot, _appointments.LastRangeQuery);
+        Assert.Equal(ofAnotherDentist.Id, Assert.Single(context.ExistingAppointments).Id);
+    }
+
+    [Fact]
+    public async Task LoadForRange_WithoutARange_Throws()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>(() => Loader.LoadForRangeAsync(DentistId, null!));
+    }
 }
