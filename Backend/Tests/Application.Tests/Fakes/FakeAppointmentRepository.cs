@@ -5,9 +5,9 @@ using Domain.Common;
 namespace Application.Tests.Fakes;
 
 /// <summary>
-/// In-memory appointments. ListScheduledOverlappingAsync returns <see cref="Overlapping"/> as given, without
-/// filtering, and remembers what it was asked: the real query (status, dentist or chair, overlap) is tested
-/// against PostgreSQL.
+/// In-memory appointments. ListScheduledOverlappingAsync and ListAllScheduledOverlappingAsync return
+/// <see cref="Overlapping"/> as given, without filtering, and remember what they were asked: the real queries
+/// (status, dentist or chair, overlap) are tested against PostgreSQL.
 /// </summary>
 internal sealed class FakeAppointmentRepository : IAppointmentRepository
 {
@@ -39,6 +39,17 @@ internal sealed class FakeAppointmentRepository : IAppointmentRepository
         CancellationToken cancellationToken = default)
     {
         LastQuery = (slot, dentistId, chairId);
+        return Task.FromResult<IReadOnlyList<Appointment>>(Overlapping.ToList());
+    }
+
+    /// <summary>The range of the last ListAllScheduledOverlappingAsync call.</summary>
+    public TimeRange? LastRangeQuery { get; private set; }
+
+    public Task<IReadOnlyList<Appointment>> ListAllScheduledOverlappingAsync(
+        TimeRange range,
+        CancellationToken cancellationToken = default)
+    {
+        LastRangeQuery = range;
         return Task.FromResult<IReadOnlyList<Appointment>>(Overlapping.ToList());
     }
 

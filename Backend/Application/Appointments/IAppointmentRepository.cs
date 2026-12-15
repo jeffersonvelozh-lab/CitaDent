@@ -20,6 +20,14 @@ public interface IAppointmentRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The Scheduled appointments of every dentist and chair that overlap <paramref name="range"/>, ordered by
+    /// start and then by id, not tracked. The range is half-open, so one that ends when it starts is left out.
+    /// </summary>
+    Task<IReadOnlyList<Appointment>> ListAllScheduledOverlappingAsync(
+        TimeRange range,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The appointments that overlap <paramref name="range"/>, in every state, ordered by start and then by id,
     /// with the names the agenda shows. The range is half-open, so one that ends when it starts is left out.
     /// With <paramref name="dentistId"/>, only that dentist's.
