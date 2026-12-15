@@ -191,3 +191,36 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - La API no aplica migraciones al arrancar; sigue siendo un paso manual. Con la siembra activada, si faltan las tablas o la base no responde, la API no arranca.
 - Las pruebas de la API arrancan en `Development`, que también lee la configuración y los user-secrets de quien las ejecuta. Por eso, antes de cada arranque que pueda sembrar, arrancan la API con las siembras apagadas y comprueban que usa la base temporal.
 **Motivo:** quien descarga el proyecto puede probarlo enseguida, sin arriesgar datos existentes ni otros entornos.
+
+### Medir las consultas de agenda (1b-18b)
+- **Cómo se midió:** en una base temporal (`citadent_perf`) del contenedor del compose, con las migraciones aplicadas y datos ficticios de `Backend/tools/perf/agenda-load.sql`: 3 odontólogos, 2 sillones, 2000 pacientes, citas de 30 minutos de lunes a viernes de 08:00 a 18:00 (85 % de los turnos ocupados, sin cruces) y bloqueos de odontólogo y de clínica. El SQL de `agenda-explain.sql` es el que genera EF Core, capturado de su registro llamando a los repositorios; se midió con `EXPLAIN (ANALYZE, BUFFERS)`, en la segunda pasada (datos ya en memoria). Los tiempos son solo de PostgreSQL, sin red ni EF.
+- **Volúmenes:** realista, 5 años de historia más 6 meses futuros (48 629 citas, 3 960 `Scheduled`, 1 850 bloqueos); estrés, 50 años (446 906 citas, 16 610 bloqueos). Día futuro: 2027-01-13; día pasado: 2024-03-13.
+- **Antes (sin índice nuevo):**
+
+  | Consulta | 50 000 citas | 450 000 citas | Plan |
+  |---|---|---|---|
+  | Agenda, 1 día, todos | 3,5 ms | 19 ms | recorrido completo de `appointments` |
+  | Agenda, 1 día, un odontólogo | 1,7 ms | 10,7 ms | índice `dentist_id`: un tercio de la tabla |
+  | Agenda, 31 días | 3,7 ms | 19 ms | recorrido completo |
+  | Disponibilidad (1 día) | 1,1 ms | 1,2 ms | índice parcial de la `EXCLUDE` (todas las `Scheduled`) |
+  | Contexto para agendar | 0,5 ms | 0,6 ms | índices parciales de las dos `EXCLUDE` |
+  | Bloqueos (las 4 variantes) | < 0,3 ms | < 1,3 ms | recorrido o índice `dentist_id` |
+
+  Ninguna pasaba de 10 ms con el volumen realista, pero la agenda leía la tabla entera y crecía con la historia: 10 veces más citas, 5 veces más tiempo.
+- **Por qué no `starts_at`:** la condición `starts_at < fin` la cumple casi toda la historia, así que PostgreSQL ignoró un índice en `starts_at` (se probó). En cambio, `start < ends_at` solo la cumplen las citas desde ese día, y para hoy y los días siguientes son pocas.
+- **Decisión: migración `AddAppointmentEndsAtIndex`** con un índice B-tree `ix_appointments_ends_at`, escrito en SQL porque las columnas son de la propiedad compleja `Slot` (como las `EXCLUDE`). No se tocan las consultas.
+- **Después (con el índice):**
+
+  | Consulta | 50 000, día futuro | 450 000, día futuro | 450 000, día pasado |
+  |---|---|---|---|
+  | Agenda, 1 día, todos | 1,4 ms | 1,8 ms | 8,3 ms |
+  | Agenda, 1 día, un odontólogo | 1,7 ms | 3,9 ms | 3,9 ms |
+  | Agenda, 31 días | 1,6 ms | 2,9 ms | 9,8 ms |
+  | Disponibilidad | 1,0 ms | 1,8 ms | 2,6 ms |
+  | Contexto para agendar | 0,4 ms | 0,9 ms | 2,4 ms |
+
+  Con 50 000 citas, un día de hace casi 3 años sigue leyendo la tabla (3,8 ms, igual que antes): el índice solo se usa cuando descarta la mayor parte de la historia. La disponibilidad y el contexto quedaron un poco más lentos con 450 000 citas (PostgreSQL combina el índice nuevo con el de la `EXCLUDE`), siempre por debajo de 3 ms.
+- **Bloqueos: sin índice.** Con 16 000 bloqueos (unos 30 veces lo esperable) ninguna variante pasa de 1,5 ms.
+- **Alternativa no usada:** reescribir las consultas con `tstzrange(starts_at, ends_at) && tstzrange(...)` y un índice GiST resolvería también los días antiguos, pero cambia los repositorios y EF no lo traduce directamente. Queda para cuando haga falta.
+- Prueba: `AppointmentIndexTests` comprueba que las migraciones crean el índice. No hay pruebas de rendimiento en `dotnet test`, porque dependen de la máquina; la medición se repite con los scripts de `Backend/tools/perf/`.
+**Motivo:** la agenda del día es la pantalla más usada, y sin índice su costo crecía con cada año de historia; un índice de una columna lo corta sin cambiar código, y donde no se notaba nada (bloqueos) no se agrega.

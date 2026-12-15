@@ -67,7 +67,7 @@ Objetivo: una API que permita iniciar sesión por rol y gestionar pacientes, cat
 
 ### Bloque E: Cierre
 - `[x] 1b-18a` **Datos de demostración.** Siembra de 3 odontólogos con su usuario, 2 sillones, 8 procedimientos, 12 pacientes ficticios y un usuario de Recepción (solo en Development y con `Seed:Demo:Password`). CA: `dotnet run` en una base migrada y sin datos deja un entorno usable (Recepción inicia sesión y agenda una cita); reiniciar no duplica nada.
-- `[ ] 1b-18b` **Medir las consultas de agenda.** Con miles de citas y bloqueos ficticios en una base temporal, revisar los planes de ejecución de la agenda, la disponibilidad, los bloqueos y la carga del contexto. CA: resultados en `docs/decisiones.md` y la decisión de agregar o no índices; si hacen falta, con una migración nueva.
+- `[x] 1b-18b` **Medir las consultas de agenda.** Con miles de citas y bloqueos ficticios en una base temporal, revisar los planes de ejecución de la agenda, la disponibilidad, los bloqueos y la carga del contexto. CA: resultados en `docs/decisiones.md` y la decisión de agregar o no índices; si hacen falta, con una migración nueva.
 - `[ ] 1b-19` **OpenAPI/Swagger y pruebas de extremo a extremo de la API.** CA: Swagger documenta los endpoints con autenticación; un recorrido completo (login, crear paciente, agendar, cancelar) pasa con `WebApplicationFactory`.
 - `[ ] 1b-20` **Cierre de fase.** Actualizar README, `docs/traspaso.md`, `docs/decisiones.md`; CI en verde; etiqueta `fase-1b`.
 
