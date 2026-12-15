@@ -238,3 +238,9 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Las pruebas (`OpenApiDocumentTests`) leen el documento con `IOpenApiDocumentProvider` (clave `v1`) en vez de pedir `/openapi/v1.json`, porque la fábrica arranca en `Testing` y así no hay que publicarlo en otro entorno. Comprueban el esquema, que todas las operaciones de `/api/` salvo el login lo exigen y que están los endpoints principales.
 - `WeatherForecastController`, de la plantilla, sigue en el proyecto y aparece en Swagger; borrarlo queda para una tarea aparte.
 **Motivo:** quien prueba la API (o el frontend en 1c) ve en un solo lugar qué endpoints hay y cuáles piden token, y puede llamarlos con su token desde el navegador.
+
+### Pruebas de extremo a extremo de la API (1b-19b)
+- `AppointmentJourneyTests` (`Tests/WebApiRest.Tests/EndToEnd`) recorre la API **solo por HTTP y con tokens del login**: sin `SaveInDatabase` ni tokens emitidos por la prueba. El Admin sembrado crea procedimiento, sillón y odontólogo con horario; Recepción (contraseña real) crea un paciente, pide la disponibilidad, agenda en el primer horario ofrecido, ve la cita en la agenda con los nombres, la cancela con motivo y ve que el horario vuelve a ofrecerse. Otra prueba corta comprueba que agendar sin sesión da 401.
+- Es **una sola prueba larga**, porque su valor está en encadenar los pasos (cada uno usa los ids que devolvió el anterior); los comentarios numerados y los mensajes de `Assert` dicen dónde falla. Los casos de cada endpoint siguen en sus propias pruebas.
+- Usa un día fijo futuro (miércoles 4 de diciembre de 2030), como las pruebas de disponibilidad, porque la API usa el reloj real. No incluye al odontólogo: completar exige que la cita ya haya empezado, lo que con el reloj real no se puede.
+**Motivo:** las pruebas por endpoint no muestran que las piezas encajan como las usará el frontend; este recorrido sí, y falla si un paso deja de entregar lo que el siguiente necesita.
