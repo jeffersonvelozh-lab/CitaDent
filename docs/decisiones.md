@@ -230,3 +230,11 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Se fija la **10.0.16** (estable, de la línea de .NET 10) en `Infrastructure` y `WebApiRest`; los proyectos de pruebas la heredan por sus referencias. Se descartó la `11.0.0-rc.3`, porque es una versión preliminar de .NET 11.
 - Cuando `Microsoft.IdentityModel.*` traiga por sí solo una versión corregida, se puede quitar esta referencia.
 **Motivo:** cerrar la vulnerabilidad sin depender de una versión preliminar. `NU1901`..`NU1904` siguen como advertencias en `Directory.Build.props`, así que hay que revisarlas en cada compilación.
+
+### OpenAPI y Swagger UI (1b-19a)
+- La tarea 1b-19 se dividió en **1b-19a** (OpenAPI y Swagger UI) y **1b-19b** (pruebas de extremo a extremo).
+- El documento lo sigue generando `Microsoft.AspNetCore.OpenApi` (`/openapi/v1.json`). Para verlo se agregó **`Swashbuckle.AspNetCore.SwaggerUI` 11.0.1**, solo la interfaz: licencia MIT, sin dependencias, no genera el documento. Ambos se publican **solo en Development**, en `/swagger`, sin pedir token.
+- `BearerSecurityTransformer` (`WebApiRest/OpenApi`) declara el esquema `Bearer` (HTTP, JWT) y lo exige en cada operación sin `[AllowAnonymous]`, porque la política por defecto pide sesión en todo. No documenta qué rol exige cada política ni las respuestas de error (400, 404, 409 y 422 con `code`); queda para cuando el frontend lo necesite.
+- Las pruebas (`OpenApiDocumentTests`) leen el documento con `IOpenApiDocumentProvider` (clave `v1`) en vez de pedir `/openapi/v1.json`, porque la fábrica arranca en `Testing` y así no hay que publicarlo en otro entorno. Comprueban el esquema, que todas las operaciones de `/api/` salvo el login lo exigen y que están los endpoints principales.
+- `WeatherForecastController`, de la plantilla, sigue en el proyecto y aparece en Swagger; borrarlo queda para una tarea aparte.
+**Motivo:** quien prueba la API (o el frontend en 1c) ve en un solo lugar qué endpoints hay y cuáles piden token, y puede llamarlos con su token desde el navegador.
