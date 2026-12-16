@@ -80,7 +80,8 @@ Objetivo: interfaz en español para Recepción, Odontólogo y Admin.
 - `[x] 1c-01` **Proyecto Angular y estructura.** Rutas, carpeta por funcionalidad, estilos base, entorno local. CA: `ng serve` muestra una pantalla vacía con layout.
 - `[X] 1c-02` **Login, almacenamiento del token e interceptor.** Guard por rol. CA: rutas protegidas redirigen al login; el token se adjunta a las llamadas.
 - `[x] 1c-03` **Traducción de errores RN-xx a español.** Diccionario único de mensajes. CA: cada código del backend tiene su mensaje.
-- `[ ] 1c-04` **Pacientes:** lista con búsqueda, formulario de alta y edición, validación del representante de menores.
+- `[x] 1c-04a` **Pacientes: lista.** Búsqueda, paginación, inactivos y edad con el día de la clínica; instala Angular Material. CA: la búsqueda y la página quedan en la URL; estados de carga, vacío y error.
+- `[ ] 1c-04b` **Pacientes: formulario.** Alta y edición con validación de cédula o pasaporte y del representante de menores (RN-10, RN-12); activar y desactivar. CA: los errores de la API se muestran en español.
 - `[ ] 1c-05` **Catálogos:** procedimientos, sillones y odontólogos con su horario semanal.
 - `[ ] 1c-06` **Agenda:** vista diaria y semanal por odontólogo.
 - `[ ] 1c-07` **Agendar cita:** formulario que muestra disponibilidad y errores de cruce de forma clara.

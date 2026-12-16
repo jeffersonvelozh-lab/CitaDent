@@ -280,3 +280,11 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Mantenimiento:** la lista se copia a mano del backend. Quien agregue un código en el backend debe agregarlo a `ERROR_CODES` y a la lista de la prueba `api-error.spec.ts`.
 - No hay componente visual de errores: cada pantalla muestra el mensaje (1c-04 en adelante) y el pulido llega en 1c-09.
 **Motivo:** un solo lugar para redactar y revisar los mensajes, con el compilador cuidando que ninguno falte.
+
+### Pacientes: lista y Angular Material (1c-04a)
+- La tarea 1c-04 se dividió en **1c-04a** (lista) y **1c-04b** (formulario, activar y desactivar).
+- Se agregó **Angular Material y la CDK 21** (MIT, del equipo de Angular). Motivo principal: el autocompletado de pacientes con búsqueda en el servidor (1c-07), los diálogos (1c-08) y controles accesibles sin escribirlos a mano. Tema M3 en `styles.scss` (`mat.theme`, paleta cian, fuente del sistema, densidad -1); las variables propias siguen para el layout.
+- **Peso:** registrar `MatPaginatorIntl` en `app.config.ts` metía todo el paginador en el bundle inicial (607 kB, sobre el presupuesto de 500 kB). Ahora cada página lo pide con `provideSpanishPaginator()` en sus `providers`, y el bundle inicial queda en unos 308 kB. Regla: los proveedores de componentes de Material van en la página que los usa, no en `app.config.ts`.
+- **La búsqueda vive en la URL** (`/pacientes?term=…&page=…&inactivos=1`): el botón Atrás, recargar y el `returnUrl` del login la conservan. El buscador espera 300 ms sin teclear antes de cambiar la URL; buscar o cambiar "Incluir inactivos" vuelve a la página 1.
+- **Edad:** `clinicToday()` (`core/time/clinic-date.ts`) da el día de hoy en `environment.clinicTimeZone` (`America/Guayaquil`, igual que `Clinic:TimeZone` del backend) con `Intl`, sin librerías; `ageOn()` calcula la edad como el backend (quien nació un 29 de febrero cumple el 28 en años no bisiestos).
+**Motivo:** una lista que se puede compartir o recargar sin perder la búsqueda, y una base de componentes accesibles para las pantallas que siguen.
