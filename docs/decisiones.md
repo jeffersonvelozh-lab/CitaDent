@@ -311,3 +311,8 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - `requiredText` pasó de `patient-validators.ts` a `core/forms/validators.ts`, junto con `integer` y `maxDecimals`, porque ya lo usan dos funcionalidades.
 - Detalle de pruebas: `[mat-dialog-close]` sin valor cierra con `''`; para "Cancelar" se usa `[mat-dialog-close]="undefined"`. El atributo `min` de un `input type="number"` también valida en formularios reactivos (`MinValidator`).
 **Motivo:** la recepción consulta precios y duraciones sin poder cambiarlos, y el Admin mantiene el catálogo sin salir de la lista.
+
+### Catálogos: sillones (1c-05b)
+- Mismo patrón que procedimientos: lista para todos los roles, "Incluir inactivos" en la URL (`/catalogos/sillones?inactivos=1`) y un diálogo de un solo campo (nombre, obligatorio, máximo 50, recortado) solo para el Admin. Como el `PUT` solo renombra, la acción se llama **"Renombrar"**. `DUPLICATE` (el backend compara sin distinguir mayúsculas) deja el diálogo abierto y marca el nombre.
+- **Duplicación consciente:** la página repite la carga con filtro, la recarga y el cambio de estado de `ProceduresPage`. No se extrajo nada común para no tocar procedimientos en esta tarea; queda como candidata de limpieza en 1c-09, cuando los odontólogos (1c-05c) muestren qué parte se comparte de verdad.
+**Motivo:** la pantalla más simple del catálogo, coherente con la de procedimientos.
