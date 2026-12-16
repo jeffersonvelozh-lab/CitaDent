@@ -64,10 +64,9 @@ export const routes: Routes = [
           {
             path: 'sillones',
             title: 'Sillones · CitaDent',
-            data: { what: 'la lista de sillones' },
             loadComponent: () =>
-              import('./features/catalogs/catalog-placeholder/catalog-placeholder').then(
-                (m) => m.CatalogPlaceholder,
+              import('./features/catalogs/chairs/chairs-page/chairs-page').then(
+                (m) => m.ChairsPage,
               ),
           },
           {
