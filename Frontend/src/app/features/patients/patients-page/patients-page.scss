@@ -1,0 +1,73 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-2);
+}
+
+.search {
+  flex: 1 1 20rem;
+  max-width: 32rem;
+}
+
+// Keeps the layout still while the bar comes and goes.
+.progress {
+  height: 4px;
+  margin-bottom: var(--space-2);
+}
+
+.count {
+  color: var(--color-text-muted);
+}
+
+.empty {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-error);
+  background: #fdecea;
+  border-radius: var(--radius);
+
+  p {
+    margin: 0;
+  }
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.patients {
+  width: 100%;
+}
+
+.status {
+  padding: 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius);
+
+  &.inactive {
+    color: var(--color-text-muted);
+    background: var(--color-hover);
+  }
+}
+
+.inactive-row td {
+  color: var(--color-text-muted);
+}
