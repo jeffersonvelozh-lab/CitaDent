@@ -334,3 +334,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Guardar sin bloques pide confirmación**, porque el odontólogo queda sin poder recibir citas. La página avisa que cambiar el horario no mueve ni cancela las citas ya agendadas (el backend no las revisa).
 - Fuera de alcance, candidatos para 1c-09: "copiar el lunes a los días hábiles" y avisar de cambios sin guardar al salir. Los errores de cada bloque se muestran como texto bajo el bloque, sin anunciarse a lectores de pantalla (revisar en 1c-09).
 **Motivo:** el horario se edita y se guarda como un todo, igual que lo trata la API, y los errores se ven en el día afectado antes de enviar.
+
+### Agenda diaria (1c-06a)
+- La tarea 1c-06 se dividió en **06a** (agenda diaria) y **06b** (agenda semanal).
+- **El estado vive en la URL:** `/agenda?fecha=yyyy-MM-dd&odontologo=<id>`. Sin `fecha` (o con una inválida, como `2026-02-30`) es hoy en la clínica, y "Hoy" la quita de la URL; sin `odontologo`, todos. Se pide `GET /api/appointments` con `from = to = fecha`.
+- **Lista ordenada por hora**, no cuadrícula: más simple, accesible y legible en pantallas pequeñas. Columnas Hora, Paciente, Procedimiento, Sillón, Odontólogo (solo cuando se ven todos) y Estado. Se muestran **todos los estados** (Agendada, Completada, Cancelada con su motivo, Inasistencia); las canceladas y las inasistencias se ven atenuadas.
+- **El odontólogo ve solo su agenda:** la sesión ahora guarda `userId` (el claim `sub` del token) y la página busca en `GET /api/dentists` la ficha con ese `userId`; el `odontologo` de la URL se ignora y no hay selector. La API le permitiría ver todas; es una decisión de pantalla. Si no se encuentra su ficha activa, se explica en vez de mostrar la agenda de todos. Una sesión guardada antes de este cambio (sin `userId`) se descarta y pide volver a iniciar sesión.
+- **Fecha y hora sin librerías** (`core/time/clinic-date.ts`): `clinicTime` muestra un instante en la zona de la clínica (`Intl`, 24 horas), `isClinicDay`, `addDays` (aritmética en UTC, sin horario de verano) y `formatDayLong` ("miércoles, 16 de diciembre de 2026", `es-EC`). El selector de fecha es un `input type="date"` nativo, sin el datepicker de Material ni su adaptador de fechas.
+- Fuera de alcance: agendar (1c-07), acciones sobre la cita (1c-08), mostrar la jornada y los bloqueos del día, y refrescar solo.
+**Motivo:** la recepción comparte o recarga la agenda de un día y un odontólogo sin perderla, y el odontólogo abre directo la suya.
