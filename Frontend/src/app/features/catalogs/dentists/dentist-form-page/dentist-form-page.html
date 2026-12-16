@@ -138,7 +138,10 @@
       </div>
 
       @if (!isNew) {
-        <p class="hint">El correo y la contraseña del odontólogo se cambian en Usuarios.</p>
+        <p class="hint">
+          El correo y la contraseña del odontólogo se cambian en Usuarios.
+          <a [routerLink]="[listUrl, dentistId, 'horario']">Editar horario</a>
+        </p>
       }
     </fieldset>
 

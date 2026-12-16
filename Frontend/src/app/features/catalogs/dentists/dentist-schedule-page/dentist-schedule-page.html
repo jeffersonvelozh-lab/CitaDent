@@ -1,0 +1,87 @@
+<p class="back"><a [routerLink]="listUrl">← Volver a odontólogos</a></p>
+
+<h2>Horario semanal</h2>
+@if (dentist(); as current) {
+  <p class="subtitle">
+    {{ current.firstName }} {{ current.lastName }}
+    @if (!current.isActive) {
+      · inactivo
+    }
+  </p>
+}
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando horario" />
+} @else if (loadError(); as message) {
+  <div class="alert" role="alert">
+    <p>{{ message }}</p>
+    <a [routerLink]="listUrl">Volver a la lista de odontólogos</a>
+  </div>
+} @else {
+  <p class="hint">
+    Horas de la clínica. Un día puede tener varios bloques (por ejemplo, mañana y tarde); pueden
+    tocarse, pero no cruzarse. Cambiar el horario no mueve ni cancela las citas ya agendadas.
+  </p>
+
+  @if (errorMessage(); as message) {
+    <div class="alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @for (weekDay of days; track weekDay.day) {
+      <fieldset [formArrayName]="weekDay.day" [attr.data-day]="weekDay.day">
+        <legend>{{ weekDay.label }}</legend>
+
+        @for (block of weekDay.blocks.controls; track block; let i = $index) {
+          <div class="block" [formGroupName]="i">
+            <mat-form-field appearance="outline">
+              <mat-label>Desde</mat-label>
+              <input matInput type="time" step="900" formControlName="start" required />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Hasta</mat-label>
+              <input matInput type="time" step="900" formControlName="end" required />
+            </mat-form-field>
+            <button
+              mat-button
+              type="button"
+              (click)="removeBlock(weekDay.day, i)"
+              [attr.aria-label]="'Quitar bloque ' + (i + 1) + ' del ' + weekDay.label"
+            >
+              Quitar
+            </button>
+            @if (blockError(block); as message) {
+              <p class="error">{{ message }}</p>
+            }
+          </div>
+        } @empty {
+          <p class="off">No atiende.</p>
+        }
+
+        @if (overlaps(weekDay.blocks)) {
+          <p class="error">Hay bloques que se cruzan este día.</p>
+        }
+
+        <div>
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="addBlock(weekDay.day)"
+            [attr.aria-label]="'Agregar bloque el ' + weekDay.label"
+          >
+            Agregar bloque
+          </button>
+        </div>
+      </fieldset>
+    }
+
+    <div class="actions">
+      <a mat-button [routerLink]="listUrl">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : 'Guardar horario' }}
+      </button>
+    </div>
+  </form>
+}

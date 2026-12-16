@@ -70,6 +70,16 @@ describe('DentistsApi', () => {
     update.flush({});
   });
 
+  it('replaces the weekly schedule', () => {
+    const hours = [{ day: 'Monday', start: '08:00', end: '12:00' }] as const;
+    api.setSchedule('d-1', hours).subscribe();
+
+    const call = backend.expectOne('/api/dentists/d-1/schedule');
+    expect(call.request.method).toBe('PUT');
+    expect(call.request.body).toEqual(hours);
+    call.flush({});
+  });
+
   it.each(['activate', 'deactivate'] as const)('can %s a dentist', (action) => {
     api[action]('d-1').subscribe();
 

@@ -107,6 +107,7 @@ describe('DentistsPage', () => {
 
     expect(link('Nuevo odontólogo')).toBeUndefined();
     expect(link('Editar')).toBeUndefined();
+    expect(link('Horario')).toBeUndefined();
     expect(button('Desactivar')).toBeUndefined();
     expect(element().querySelectorAll('th')).toHaveLength(4);
   });
@@ -117,6 +118,7 @@ describe('DentistsPage', () => {
 
     expect(link('Nuevo odontólogo')?.getAttribute('href')).toBe('/catalogos/odontologos/nuevo');
     expect(link('Editar')?.getAttribute('href')).toBe('/catalogos/odontologos/d-1');
+    expect(link('Horario')?.getAttribute('href')).toBe('/catalogos/odontologos/d-1/horario');
   });
 
   it('keeps "include inactive" in the URL', async () => {

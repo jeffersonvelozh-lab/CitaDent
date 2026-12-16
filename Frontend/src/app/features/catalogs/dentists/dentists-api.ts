@@ -3,7 +3,12 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { Dentist, RegisterDentistRequest, UpdateDentistRequest } from './dentist.models';
+import {
+  Dentist,
+  RegisterDentistRequest,
+  UpdateDentistRequest,
+  WorkingHoursRequest,
+} from './dentist.models';
 
 @Injectable({ providedIn: 'root' })
 export class DentistsApi {
@@ -27,6 +32,11 @@ export class DentistsApi {
   /** Replaces the professional data; the email and the password are changed in Users. */
   update(id: string, request: UpdateDentistRequest): Observable<Dentist> {
     return this.http.put<Dentist>(this.url(id), request);
+  }
+
+  /** Replaces the whole weekly schedule; an empty list leaves the dentist without one. */
+  setSchedule(id: string, hours: readonly WorkingHoursRequest[]): Observable<Dentist> {
+    return this.http.put<Dentist>(`${this.url(id)}/schedule`, hours);
   }
 
   /** Also activates the dentist's user account. */

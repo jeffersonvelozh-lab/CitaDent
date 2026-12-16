@@ -79,6 +79,13 @@
             >
               Editar
             </a>
+            <a
+              mat-button
+              [routerLink]="['/catalogos/odontologos', row.id, 'horario']"
+              [attr.aria-label]="'Horario de ' + row.fullName"
+            >
+              Horario
+            </a>
             @if (row.isActive) {
               <button
                 mat-button

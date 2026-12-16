@@ -174,6 +174,7 @@ describe('DentistFormPage', () => {
       'Ya existe un usuario con ese correo o un odontólogo con esa licencia.',
     );
     expect(element().querySelector('mat-error')).toBeNull();
+    expect(element().textContent).not.toContain('Editar horario');
     expect(TestBed.inject(Router).url).toBe('/catalogos/odontologos/nuevo');
   });
 
@@ -185,6 +186,10 @@ describe('DentistFormPage', () => {
     expect(field('email')).toBeNull();
     expect(field('password')).toBeNull();
     expect(element().textContent).toContain('se cambian en Usuarios');
+    const scheduleLink = Array.from(element().querySelectorAll('a')).find(
+      (a) => a.textContent?.trim() === 'Editar horario',
+    );
+    expect(scheduleLink?.getAttribute('href')).toBe('/catalogos/odontologos/d-1/horario');
     expect(field('licenseNumber')!.value).toBe('MSP-123');
     expect(field('specialty')!.value).toBe('Endodoncia');
 

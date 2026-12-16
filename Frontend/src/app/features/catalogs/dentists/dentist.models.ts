@@ -8,6 +8,9 @@ export interface WorkingHours {
   readonly end: string;
 }
 
+/** One block of `PUT /api/dentists/{id}/schedule`, with times as `"08:00"`. */
+export type WorkingHoursRequest = WorkingHours;
+
 /** A dentist as the API returns it (without their email: that belongs to the user account). */
 export interface Dentist {
   readonly id: string;

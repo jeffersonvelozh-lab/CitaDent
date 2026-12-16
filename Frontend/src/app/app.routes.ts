@@ -87,6 +87,15 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'odontologos/:id/horario',
+            title: 'Horario del odontólogo · CitaDent',
+            canActivate: [roleGuard('Admin')],
+            loadComponent: () =>
+              import('./features/catalogs/dentists/dentist-schedule-page/dentist-schedule-page').then(
+                (m) => m.DentistSchedulePage,
+              ),
+          },
+          {
             path: 'odontologos/:id',
             title: 'Editar odontólogo · CitaDent',
             canActivate: [roleGuard('Admin')],
