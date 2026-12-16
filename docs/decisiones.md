@@ -288,3 +288,15 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **La búsqueda vive en la URL** (`/pacientes?term=…&page=…&inactivos=1`): el botón Atrás, recargar y el `returnUrl` del login la conservan. El buscador espera 300 ms sin teclear antes de cambiar la URL; buscar o cambiar "Incluir inactivos" vuelve a la página 1.
 - **Edad:** `clinicToday()` (`core/time/clinic-date.ts`) da el día de hoy en `environment.clinicTimeZone` (`America/Guayaquil`, igual que `Clinic:TimeZone` del backend) con `Intl`, sin librerías; `ageOn()` calcula la edad como el backend (quien nació un 29 de febrero cumple el 28 en años no bisiestos).
 **Motivo:** una lista que se puede compartir o recargar sin perder la búsqueda, y una base de componentes accesibles para las pantallas que siguen.
+
+### Pacientes: formulario (1c-04b)
+- `/pacientes/nuevo` y `/pacientes/:id` usan la misma pantalla, solo para Admin y Recepción (`roleGuard`). El odontólogo ve la lista sin enlaces; su ficha de solo lectura queda para la Fase 1d (historia clínica).
+- **Validación adelantada en el cliente**, copia de la del dominio: cédula con el algoritmo de `EcuadorianId` (RN-10), pasaporte de al menos 5 letras o números, nacimiento no futuro con el día de la clínica, largos máximos y representante con nombre y teléfono para menores de 18 (RN-12, validador del formulario completo con un `ErrorStateMatcher` para que los dos campos muestren el error). Si se cambia la regla en el backend, hay que cambiarla en `patient-validators.ts`.
+- Los errores de la API se muestran arriba con `toErrorMessage(error, 'patient')` y además marcan el campo: RN-10 y `DUPLICATE` en el número de documento, RN-12 en el representante.
+- `toPatientRequest` recorta los textos, envía los opcionales vacíos como `null` (el `PUT` reemplaza todos los campos) y el pasaporte en mayúsculas, como lo guarda el backend.
+- La fecha de nacimiento usa `<input type="date">` nativo: entrega `yyyy-MM-dd` sin `DateAdapter` y el navegador lo muestra en su idioma.
+- Al guardar: aviso (`MatSnackBar`) y vuelta a `/pacientes?term=<documento>`, para ver al paciente en la lista.
+- Desactivar pide confirmación con `ConfirmDialog` (`shared/confirm-dialog`, reutilizable; el foco empieza en "Cancelar"); activar no la pide.
+- Pruebas: los componentes que abren diálogos o avisos usan `provideNoMaterialAnimations()` (`src/app/testing`), porque jsdom no termina las animaciones CSS y los diálogos nunca avisarían que se cerraron.
+- Pendiente para 1c-09: avisar si se sale del formulario con cambios sin guardar.
+**Motivo:** que la recepción vea el error junto al campo antes de enviar, y que la API siga siendo la que decide.
