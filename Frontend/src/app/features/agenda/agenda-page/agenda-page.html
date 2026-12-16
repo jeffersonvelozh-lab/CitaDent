@@ -1,0 +1,107 @@
+<h1>Agenda</h1>
+
+<div class="toolbar">
+  <div class="day-nav" role="group" aria-label="Cambiar de día">
+    <button mat-stroked-button type="button" (click)="previousDay()" aria-label="Día anterior">
+      ‹ Anterior
+    </button>
+    <button mat-stroked-button type="button" (click)="goToToday()" [disabled]="isToday()">
+      Hoy
+    </button>
+    <button mat-stroked-button type="button" (click)="nextDay()" aria-label="Día siguiente">
+      Siguiente ›
+    </button>
+  </div>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="date">
+    <mat-label>Fecha</mat-label>
+    <input #dateInput matInput type="date" [value]="day()" (change)="pickDay(dateInput.value)" />
+  </mat-form-field>
+
+  @if (!isDentist) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dentist">
+      <mat-label>Odontólogo</mat-label>
+      <mat-select [value]="dentistId()" (selectionChange)="pickDentist($event.value)">
+        <mat-option [value]="null">Todos</mat-option>
+        @for (option of dentistOptions(); track option.id) {
+          <mat-option [value]="option.id">{{ option.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+
+  <button mat-button type="button" (click)="reload()">Actualizar</button>
+</div>
+
+<h2 class="day-title">
+  {{ dayLabel() }}
+  @if (isToday()) {
+    <span class="today">Hoy</span>
+  }
+</h2>
+
+<div class="progress">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando agenda" />
+  }
+</div>
+
+@if (loadError(); as message) {
+  <div class="alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="reload()">Reintentar</button>
+  </div>
+} @else if (items(); as list) {
+  @if (list.length === 0) {
+    <p class="empty">No hay citas este día.</p>
+  } @else {
+    <div class="table-wrapper">
+      <table mat-table [dataSource]="rows()">
+        <caption class="visually-hidden">
+          Citas del
+          {{
+            dayLabel()
+          }}
+        </caption>
+
+        <ng-container matColumnDef="time">
+          <th mat-header-cell *matHeaderCellDef scope="col">Hora</th>
+          <td mat-cell *matCellDef="let row" class="time">{{ row.time }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="patient">
+          <th mat-header-cell *matHeaderCellDef scope="col">Paciente</th>
+          <td mat-cell *matCellDef="let row">{{ row.patientName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="procedure">
+          <th mat-header-cell *matHeaderCellDef scope="col">Procedimiento</th>
+          <td mat-cell *matCellDef="let row">{{ row.procedureName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="chair">
+          <th mat-header-cell *matHeaderCellDef scope="col">Sillón</th>
+          <td mat-cell *matCellDef="let row">{{ row.chairName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="dentist">
+          <th mat-header-cell *matHeaderCellDef scope="col">Odontólogo</th>
+          <td mat-cell *matCellDef="let row">{{ row.dentistName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef scope="col">Estado</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="status" [attr.data-status]="row.status">{{ row.statusLabel }}</span>
+            @if (row.cancelReason) {
+              <span class="reason">Motivo: {{ row.cancelReason }}</span>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns()" [class.muted]="row.muted"></tr>
+      </table>
+    </div>
+  }
+}

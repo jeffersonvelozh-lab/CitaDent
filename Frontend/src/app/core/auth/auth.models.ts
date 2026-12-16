@@ -21,9 +21,13 @@ export interface LoginResponse {
   readonly role: Role;
 }
 
-/** What the app keeps of a successful login. `name` and `email` come from the token. */
+/**
+ * What the app keeps of a successful login. `userId` (the `sub` claim), `name` and `email` come
+ * from the token; `userId` is empty if the token cannot be read.
+ */
 export interface Session {
   readonly accessToken: string;
+  readonly userId: string;
   readonly expiresAt: string;
   readonly role: Role;
   readonly name: string;

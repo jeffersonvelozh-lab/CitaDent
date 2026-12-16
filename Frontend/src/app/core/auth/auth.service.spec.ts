@@ -18,11 +18,12 @@ describe('AuthService', () => {
 
   const createService = () => TestBed.inject(AuthService);
 
-  it('logs in, keeps the session and reads the name and email from the token', () => {
+  it('logs in, keeps the session and reads the user id, name and email from the token', () => {
     const service = createService();
     const expiresAt = new Date(Date.now() + 3_600_000).toISOString();
     const response: LoginResponse = {
       accessToken: fakeToken({
+        sub: 'u-7',
         name: 'Andrés Núñez',
         email: 'andres@citadent.test',
         role: 'Dentist',
@@ -45,6 +46,7 @@ describe('AuthService', () => {
       accessToken: response.accessToken,
       expiresAt,
       role: 'Dentist',
+      userId: 'u-7',
       name: 'Andrés Núñez',
       email: 'andres@citadent.test',
     });
@@ -70,6 +72,7 @@ describe('AuthService', () => {
       });
 
     expect(result?.name).toBe('');
+    expect(result?.userId).toBe('');
     expect(result?.email).toBe('ana@citadent.test');
   });
 
@@ -112,6 +115,8 @@ describe('AuthService', () => {
     ['broken JSON', '{not json'],
     ['an unknown role', JSON.stringify({ ...fakeSession(), role: 'Root' })],
     ['a missing token', JSON.stringify({ ...fakeSession(), accessToken: undefined })],
+    // Stored before the session had a user id.
+    ['no user id', JSON.stringify({ ...fakeSession(), userId: undefined })],
   ])('discards a stored session with %s', (_case, stored) => {
     sessionStorage.setItem(SESSION_STORAGE_KEY, stored);
 

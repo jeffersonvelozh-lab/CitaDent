@@ -57,6 +57,7 @@ function toSession(response: LoginResponse, fallbackEmail: string): Session {
     accessToken: response.accessToken,
     expiresAt: response.expiresAt,
     role: response.role,
+    userId: typeof claims['sub'] === 'string' ? claims['sub'] : '',
     name: typeof claims['name'] === 'string' ? claims['name'] : '',
     email: typeof claims['email'] === 'string' ? claims['email'] : fallbackEmail,
   };
@@ -103,16 +104,18 @@ function parseSession(json: string | null): Session | null {
       return null;
     }
     const candidate = value as Record<string, unknown>;
-    const { accessToken, expiresAt, role, name, email } = candidate;
+    const { accessToken, userId, expiresAt, role, name, email } = candidate;
+    // A session stored before `userId` existed is discarded: signing in again fills it.
     if (
       typeof accessToken === 'string' &&
+      typeof userId === 'string' &&
       typeof expiresAt === 'string' &&
       typeof role === 'string' &&
       (ROLES as readonly string[]).includes(role) &&
       typeof name === 'string' &&
       typeof email === 'string'
     ) {
-      return { accessToken, expiresAt, role: role as Role, name, email };
+      return { accessToken, userId, expiresAt, role: role as Role, name, email };
     }
     return null;
   } catch {

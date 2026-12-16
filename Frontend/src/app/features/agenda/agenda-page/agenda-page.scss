@@ -1,0 +1,115 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.day-nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.date {
+  width: 11rem;
+}
+
+.dentist {
+  width: 16rem;
+}
+
+.day-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: 1.125rem;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.today {
+  padding: 0 var(--space-2);
+  font-size: 0.875rem;
+  font-weight: normal;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius);
+}
+
+.progress {
+  height: 4px;
+  margin-bottom: var(--space-2);
+}
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-error);
+  background: #fdecea;
+  border-radius: var(--radius);
+
+  p {
+    margin: 0;
+  }
+}
+
+.empty {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+
+  table {
+    width: 100%;
+  }
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.status {
+  padding: 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius);
+
+  &[data-status='Completed'] {
+    color: var(--color-text);
+    background: var(--color-hover);
+  }
+
+  &[data-status='Cancelled'],
+  &[data-status='NoShow'] {
+    color: var(--color-text-muted);
+    background: var(--color-hover);
+  }
+}
+
+.reason {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.muted td {
+  color: var(--color-text-muted);
+}

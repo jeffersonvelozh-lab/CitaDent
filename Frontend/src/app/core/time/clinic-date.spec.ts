@@ -1,4 +1,4 @@
-import { ageOn, clinicToday } from './clinic-date';
+import { addDays, ageOn, clinicTime, clinicToday, formatDayLong, isClinicDay } from './clinic-date';
 
 describe('clinicToday', () => {
   it('uses the clinic day, not the UTC day', () => {
@@ -31,5 +31,47 @@ describe('ageOn', () => {
     expect(ageOn('2008-02-29', '2026-02-28')).toBe(18);
     expect(ageOn('2008-02-29', '2028-02-28')).toBe(19);
     expect(ageOn('2008-02-29', '2028-02-29')).toBe(20);
+  });
+});
+
+describe('clinicTime', () => {
+  it('shows an instant in the clinic time zone', () => {
+    expect(clinicTime('2026-12-16T13:30:00Z')).toBe('08:30');
+    expect(clinicTime('2026-12-16T08:30:00-05:00')).toBe('08:30');
+    // 04:15 UTC is 23:15 of the day before at the clinic, on a 24-hour clock.
+    expect(clinicTime('2026-12-17T04:15:00Z')).toBe('23:15');
+  });
+});
+
+describe('isClinicDay', () => {
+  it.each(['2026-12-16', '2028-02-29'])('accepts %s', (value) => {
+    expect(isClinicDay(value)).toBe(true);
+  });
+
+  it.each(['', null, '2026-02-29', '2026-13-01', '2026-12-00', '16/12/2026', '2026-12-16T00:00'])(
+    'rejects %j',
+    (value) => {
+      expect(isClinicDay(value)).toBe(false);
+    },
+  );
+});
+
+describe('addDays', () => {
+  it.each([
+    ['2026-12-16', 1, '2026-12-17'],
+    ['2026-12-16', -1, '2026-12-15'],
+    ['2026-12-31', 1, '2027-01-01'],
+    ['2027-01-01', -1, '2026-12-31'],
+    ['2028-02-28', 1, '2028-02-29'],
+    ['2026-12-16', 7, '2026-12-23'],
+  ])('%s plus %i days is %s', (day, days, expected) => {
+    expect(addDays(day, days)).toBe(expected);
+  });
+});
+
+describe('formatDayLong', () => {
+  it('writes the day in Spanish', () => {
+    expect(formatDayLong('2026-12-16')).toBe('miércoles, 16 de diciembre de 2026');
+    expect(formatDayLong('2027-01-04')).toBe('lunes, 4 de enero de 2027');
   });
 });

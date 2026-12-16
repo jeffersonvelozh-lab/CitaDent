@@ -15,10 +15,12 @@ export function fakeToken(claims: Record<string, unknown>): string {
 export function fakeSession(role: Role = 'Reception', overrides: Partial<Session> = {}): Session {
   const name = overrides.name ?? 'María José Pérez';
   const email = overrides.email ?? 'maria.perez@citadent.test';
+  const userId = overrides.userId ?? 'u-session';
   return {
-    accessToken: fakeToken({ name, email, role }),
+    accessToken: fakeToken({ sub: userId, name, email, role }),
     expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     role,
+    userId,
     name,
     email,
     ...overrides,
