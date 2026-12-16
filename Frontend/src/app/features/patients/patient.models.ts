@@ -30,3 +30,70 @@ export interface PatientSearch {
 }
 
 export const PATIENTS_PAGE_SIZE = 20;
+
+/** Body of `POST /api/patients` and `PUT /api/patients/{id}` (PUT replaces every field). */
+export interface PatientRequest {
+  readonly documentType: DocumentType;
+  readonly documentNumber: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly birthDate: string;
+  readonly phone: string | null;
+  readonly email: string | null;
+  readonly address: string | null;
+  readonly guardianName: string | null;
+  readonly guardianPhone: string | null;
+}
+
+/** What the patient form holds: every field as text. */
+export interface PatientFormValue {
+  readonly documentType: DocumentType;
+  readonly documentNumber: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly birthDate: string;
+  readonly phone: string;
+  readonly email: string;
+  readonly address: string;
+  readonly guardianName: string;
+  readonly guardianPhone: string;
+}
+
+/** Trims the text, sends empty optional fields as null and passports in upper case. */
+export function toPatientRequest(value: PatientFormValue): PatientRequest {
+  const documentNumber = value.documentNumber.trim();
+  return {
+    documentType: value.documentType,
+    documentNumber:
+      value.documentType === 'Passport' ? documentNumber.toUpperCase() : documentNumber,
+    firstName: value.firstName.trim(),
+    lastName: value.lastName.trim(),
+    birthDate: value.birthDate,
+    phone: optional(value.phone),
+    email: optional(value.email),
+    address: optional(value.address),
+    guardianName: optional(value.guardianName),
+    guardianPhone: optional(value.guardianPhone),
+  };
+}
+
+/** The form value for an existing patient. */
+export function toPatientFormValue(patient: Patient): PatientFormValue {
+  return {
+    documentType: patient.documentType,
+    documentNumber: patient.documentNumber,
+    firstName: patient.firstName,
+    lastName: patient.lastName,
+    birthDate: patient.birthDate,
+    phone: patient.phone ?? '',
+    email: patient.email ?? '',
+    address: patient.address ?? '',
+    guardianName: patient.guardianName ?? '',
+    guardianPhone: patient.guardianPhone ?? '',
+  };
+}
+
+function optional(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}

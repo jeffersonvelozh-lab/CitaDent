@@ -8,7 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
-import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Params, Router, RouterLink } from '@angular/router';
 import {
   catchError,
   combineLatest,
@@ -24,6 +24,7 @@ import {
 } from 'rxjs';
 
 import { PagedResult } from '../../../core/api/paged-result';
+import { AuthService } from '../../../core/auth/auth.service';
 import { toErrorMessage } from '../../../core/errors/api-error';
 import { provideSpanishPaginator } from '../../../core/i18n/spanish-paginator-intl';
 import { ageOn, clinicToday } from '../../../core/time/clinic-date';
@@ -45,6 +46,7 @@ interface PatientRow {
   selector: 'app-patients-page',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -64,6 +66,8 @@ export class PatientsPage {
   private readonly reload$ = new Subject<void>();
   private readonly today = clinicToday();
 
+  /** Only Admin and Reception can create and edit patients (the API enforces it too). */
+  protected readonly canEdit = inject(AuthService).hasRole('Admin', 'Reception');
   protected readonly columns = ['fullName', 'document', 'age', 'phone', 'status'] as const;
   protected readonly searchControl = new FormControl('', { nonNullable: true });
   protected readonly search = signal<PatientSearch>({ term: '', includeInactive: false, page: 1 });

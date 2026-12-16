@@ -1,0 +1,189 @@
+<p class="back"><a routerLink="/pacientes">← Volver a pacientes</a></p>
+
+<h1>{{ isNew ? 'Nuevo paciente' : 'Editar paciente' }}</h1>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando paciente" />
+} @else if (loadError(); as message) {
+  <div class="alert" role="alert">
+    <p>{{ message }}</p>
+    <a routerLink="/pacientes">Volver a la lista de pacientes</a>
+  </div>
+} @else {
+  @if (patient(); as current) {
+    <div class="state">
+      <span class="status" [class.inactive]="!current.isActive">
+        {{ current.isActive ? 'Activo' : 'Inactivo' }}
+      </span>
+      @if (current.isActive) {
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="deactivate()"
+          [disabled]="changingState()"
+        >
+          Desactivar paciente
+        </button>
+      } @else {
+        <button mat-stroked-button type="button" (click)="activate()" [disabled]="changingState()">
+          Activar paciente
+        </button>
+      }
+    </div>
+  }
+
+  @if (errorMessage(); as message) {
+    <div class="alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <fieldset>
+      <legend>Documento de identidad</legend>
+
+      <mat-radio-group formControlName="documentType" aria-label="Tipo de documento" class="types">
+        @for (type of documentTypes; track type[0]) {
+          <mat-radio-button [value]="type[0]">{{ type[1] }}</mat-radio-button>
+        }
+      </mat-radio-group>
+
+      <mat-form-field appearance="outline">
+        <mat-label
+          >Número de
+          {{ form.controls.documentType.value === 'Passport' ? 'pasaporte' : 'cédula' }}</mat-label
+        >
+        <input
+          matInput
+          formControlName="documentNumber"
+          autocomplete="off"
+          maxlength="20"
+          required
+        />
+        @if (hasError('documentNumber', 'required')) {
+          <mat-error>Ingresa el número de documento.</mat-error>
+        } @else if (hasError('documentNumber', 'cedula')) {
+          <mat-error>La cédula no es válida: revisa los 10 dígitos.</mat-error>
+        } @else if (hasError('documentNumber', 'passport')) {
+          <mat-error
+            >El pasaporte debe tener al menos 5 letras o números, sin espacios ni
+            guiones.</mat-error
+          >
+        } @else if (serverError('documentNumber'); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+    </fieldset>
+
+    <fieldset>
+      <legend>Datos personales</legend>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombres</mat-label>
+          <input matInput formControlName="firstName" autocomplete="off" maxlength="80" required />
+          @if (hasError('firstName', 'required')) {
+            <mat-error>Ingresa los nombres.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Apellidos</mat-label>
+          <input matInput formControlName="lastName" autocomplete="off" maxlength="80" required />
+          @if (hasError('lastName', 'required')) {
+            <mat-error>Ingresa los apellidos.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Fecha de nacimiento</mat-label>
+        <input matInput type="date" formControlName="birthDate" [max]="today" required />
+        @if (ageLabel(); as age) {
+          <mat-hint>{{ age }}</mat-hint>
+        }
+        @if (hasError('birthDate', 'required')) {
+          <mat-error>Ingresa la fecha de nacimiento.</mat-error>
+        } @else if (hasError('birthDate', 'future')) {
+          <mat-error>La fecha de nacimiento no puede ser futura.</mat-error>
+        } @else if (hasError('birthDate', 'date')) {
+          <mat-error>La fecha no es válida.</mat-error>
+        }
+      </mat-form-field>
+    </fieldset>
+
+    <fieldset>
+      <legend>Contacto</legend>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Teléfono</mat-label>
+          <input matInput type="tel" formControlName="phone" autocomplete="off" maxlength="20" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Correo electrónico</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="off" maxlength="150" />
+          @if (hasError('email', 'email')) {
+            <mat-error>Ingresa un correo válido.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Dirección</mat-label>
+        <input matInput formControlName="address" autocomplete="off" maxlength="200" />
+      </mat-form-field>
+    </fieldset>
+
+    <fieldset class="guardian" [class.required]="minor()">
+      <legend>
+        Representante {{ minor() ? '(obligatorio para menores de edad)' : '(opcional)' }}
+      </legend>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre del representante</mat-label>
+          <input
+            matInput
+            formControlName="guardianName"
+            [errorStateMatcher]="guardianNameMatcher"
+            autocomplete="off"
+            maxlength="160"
+            [required]="minor()"
+          />
+          @if (guardianMissing('name')) {
+            <mat-error>Un menor de edad necesita el nombre de su representante.</mat-error>
+          } @else if (serverError('guardianName'); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Teléfono del representante</mat-label>
+          <input
+            matInput
+            type="tel"
+            formControlName="guardianPhone"
+            [errorStateMatcher]="guardianPhoneMatcher"
+            autocomplete="off"
+            maxlength="20"
+            [required]="minor()"
+          />
+          @if (guardianMissing('phone')) {
+            <mat-error>Un menor de edad necesita el teléfono de su representante.</mat-error>
+          } @else if (serverError('guardianPhone'); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </fieldset>
+
+    <div class="actions">
+      <a mat-button routerLink="/pacientes">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+}

@@ -9,6 +9,8 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { PagedResult } from '../../../core/api/paged-result';
+import { Role } from '../../../core/auth/auth.models';
+import { fakeSession, storeSession } from '../../../core/auth/auth.testing';
 import { ageOn, clinicToday } from '../../../core/time/clinic-date';
 import { Patient } from '../patient.models';
 import { PatientsPage, SEARCH_DEBOUNCE_MS } from './patients-page';
@@ -41,6 +43,7 @@ describe('PatientsPage', () => {
   let backend: HttpTestingController;
 
   const open = async (url = '/pacientes') => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'pacientes', component: PatientsPage }]),
@@ -203,5 +206,42 @@ describe('PatientsPage', () => {
 
     expect(element().querySelector('[role="alert"]')).toBeNull();
     expect(element().querySelectorAll('tr[mat-row]')).toHaveLength(1);
+  });
+});
+
+describe('PatientsPage actions by role', () => {
+  const openAs = async (role: Role) => {
+    sessionStorage.clear();
+    storeSession(fakeSession(role));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'pacientes', component: PatientsPage }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const harness = await RouterTestingHarness.create('/pacientes');
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.url === '/api/patients')
+      .flush(pageOf([patient({ id: 'p-1' })]));
+    await harness.fixture.whenStable();
+    return harness.fixture.nativeElement as HTMLElement;
+  };
+
+  it.each(['Admin', 'Reception'] as const)('lets %s create and edit patients', async (role) => {
+    const element = await openAs(role);
+
+    expect(element.querySelector('a[href="/pacientes/nuevo"]')?.textContent).toContain(
+      'Nuevo paciente',
+    );
+    expect(element.querySelector('td a')?.getAttribute('href')).toBe('/pacientes/p-1');
+  });
+
+  it('shows the list to a dentist without links', async () => {
+    const element = await openAs('Dentist');
+
+    expect(element.querySelector('a[href="/pacientes/nuevo"]')).toBeNull();
+    expect(element.querySelector('td a')).toBeNull();
+    expect(element.querySelector('td')?.textContent).toContain('Ana Lucía Pérez Mora');
   });
 });

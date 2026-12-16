@@ -30,6 +30,24 @@ export const routes: Routes = [
           import('./features/patients/patients-page/patients-page').then((m) => m.PatientsPage),
       },
       {
+        path: 'pacientes/nuevo',
+        title: 'Nuevo paciente · CitaDent',
+        canActivate: [roleGuard('Admin', 'Reception')],
+        loadComponent: () =>
+          import('./features/patients/patient-form-page/patient-form-page').then(
+            (m) => m.PatientFormPage,
+          ),
+      },
+      {
+        path: 'pacientes/:id',
+        title: 'Editar paciente · CitaDent',
+        canActivate: [roleGuard('Admin', 'Reception')],
+        loadComponent: () =>
+          import('./features/patients/patient-form-page/patient-form-page').then(
+            (m) => m.PatientFormPage,
+          ),
+      },
+      {
         path: 'catalogos',
         title: 'Catálogos · CitaDent',
         loadComponent: () =>
