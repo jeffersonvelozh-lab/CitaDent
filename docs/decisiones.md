@@ -251,3 +251,14 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Deudas que pasan a la siguiente fase** (detalle en "Límites conocidos" de `docs/traspaso.md`): tokens que siguen valiendo tras desactivar o cambiar un usuario; la regla del último Admin sin bloqueo; dos cambios de estado simultáneos de una cita (falta token de concurrencia); los bloqueos no revisan las citas ya agendadas; huecos de la cuadrícula de disponibilidad; búsqueda de pacientes sensible a tildes; la conversión de días copiada en dos manejadores; la agenda de días muy antiguos sin índice útil, y `WeatherForecast` de la plantilla (se borra en 1c).
 - No se crean etiquetas para las fases 0 y 1a.
 **Motivo:** dejar la fase en un punto claro desde el cual empezar el frontend: qué ofrece la API, cómo se prueba y qué se sabe que falta.
+
+## 2026-12-16
+
+### Proyecto Angular y estructura (1c-01)
+- **Sin SSR.** Se quitaron `@angular/ssr`, `@angular/platform-server`, `express` y `@types/express`, junto con `server.ts`, `main.server.ts` y las configuraciones de servidor. La aplicación es una SPA que se compila a archivos estáticos.
+- **Estructura:** `core/` (servicios de toda la app; vacía hasta 1c-02), `layout/shell` (encabezado, menú lateral y contenido), `features/<funcionalidad>/` (agenda, patients, catalogs, users, auth) y `shared/` (por ahora, la página "no encontrada"). Las páginas se cargan con `loadComponent` (*lazy*). El login queda fuera del layout.
+- **Rutas en español** (`/agenda`, `/pacientes`, `/catalogos`, `/usuarios`, `/login`), porque el usuario las ve en la barra de direcciones; los nombres de archivos y clases siguen en inglés.
+- **API en desarrollo:** `environment.apiUrl = '/api'` y `proxy.conf.json` envía `/api` a `http://localhost:5080` durante `ng serve`. Así el backend no necesita CORS en desarrollo; para el despliegue se decidirá entre servir ambos bajo el mismo dominio o configurar CORS.
+- **Estilos:** SCSS propio con variables CSS en `styles.scss` (colores, espacios, radio) y foco visible para el teclado. Angular Material se evaluará en 1c-04, al usar el primer formulario o tabla.
+- La CI todavía solo cubre el backend; agregar el frontend (`npm ci`, `ng build`, `ng test`) queda para una tarea aparte.
+**Motivo:** el token JWT vivirá en el navegador y con SSR los guards y el interceptor tendrían que distinguir entre servidor y navegador, sin ganancia para una aplicación interna detrás de un login.

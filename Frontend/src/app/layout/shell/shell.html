@@ -1,0 +1,21 @@
+<a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+<header class="header">
+  <a class="brand" routerLink="/agenda">CitaDent</a>
+</header>
+
+<nav class="sidebar" aria-label="Navegación principal">
+  <ul>
+    @for (item of navItems; track item.path) {
+      <li>
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+          item.label
+        }}</a>
+      </li>
+    }
+  </ul>
+</nav>
+
+<main id="main-content" class="content" tabindex="-1">
+  <router-outlet />
+</main>

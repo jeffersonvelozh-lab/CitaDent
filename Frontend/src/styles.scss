@@ -1,1 +1,67 @@
-/* You can add global styles to this file, and also import other style files */
+// Estilos globales de CitaDent: variables de diseño y base.
+
+:root {
+  --color-primary: #0f6e80;
+  --color-primary-soft: #e3f2f5;
+  --color-on-primary: #ffffff;
+  --color-background: #f5f7f8;
+  --color-surface: #ffffff;
+  --color-border: #d9e0e3;
+  --color-hover: #eef2f4;
+  --color-text: #1d2a30;
+  --color-text-muted: #56656c;
+  --color-error: #b3261e;
+  --color-focus: #1a73e8;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius: 0.375rem;
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-family);
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-4);
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+p {
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--color-primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
