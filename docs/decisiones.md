@@ -300,3 +300,14 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Pruebas: los componentes que abren diálogos o avisos usan `provideNoMaterialAnimations()` (`src/app/testing`), porque jsdom no termina las animaciones CSS y los diálogos nunca avisarían que se cerraron.
 - Pendiente para 1c-09: avisar si se sale del formulario con cambios sin guardar.
 **Motivo:** que la recepción vea el error junto al campo antes de enviar, y que la API siga siendo la que decide.
+
+### Catálogos: pestañas y procedimientos (1c-05a)
+- La tarea 1c-05 se dividió en **05a** (pestañas y procedimientos), **05b** (sillones), **05c** (odontólogos) y **05d** (horario semanal).
+- `/catalogos` es una página con pestañas (`mat-tab-nav-bar`) y una ruta hija por catálogo: `/catalogos/procedimientos` (la de inicio), `/catalogos/sillones` y `/catalogos/odontologos`. Las dos últimas muestran "Próximamente" hasta sus tareas.
+- **Todos los roles ven los catálogos en solo lectura** (a Recepción le sirven la duración y el precio); crear, editar, activar y desactivar solo lo ve el Admin, como exige la API.
+- Procedimientos y sillones se editan en un **diálogo** (formularios cortos): crea o edita, se cierra con el resultado y, ante un error de la API, se queda abierto con el mensaje (`DUPLICATE` marca el nombre). Los odontólogos tendrán página propia.
+- RN-16 se adelanta en el cliente: duración entera de 1 a **1440 minutos** (el tope es del frontend, para evitar errores de tipeo; el backend solo exige más de cero) y precio de 0 o más con dos decimales como máximo (hasta 99 999 999,99, el `numeric(10,2)` de la base).
+- Formato: `formatUsd` (`es-EC`, dólares: "$1.234,50") y `formatDuration` ("1 h 30 min") en `core/format`.
+- `requiredText` pasó de `patient-validators.ts` a `core/forms/validators.ts`, junto con `integer` y `maxDecimals`, porque ya lo usan dos funcionalidades.
+- Detalle de pruebas: `[mat-dialog-close]` sin valor cierra con `''`; para "Cancelar" se usa `[mat-dialog-close]="undefined"`. El atributo `min` de un `input type="number"` también valida en formularios reactivos (`MinValidator`).
+**Motivo:** la recepción consulta precios y duraciones sin poder cambiarlos, y el Admin mantiene el catálogo sin salir de la lista.

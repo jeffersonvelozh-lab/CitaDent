@@ -82,7 +82,10 @@ Objetivo: interfaz en español para Recepción, Odontólogo y Admin.
 - `[x] 1c-03` **Traducción de errores RN-xx a español.** Diccionario único de mensajes. CA: cada código del backend tiene su mensaje.
 - `[x] 1c-04a` **Pacientes: lista.** Búsqueda, paginación, inactivos y edad con el día de la clínica; instala Angular Material. CA: la búsqueda y la página quedan en la URL; estados de carga, vacío y error.
 - `[x] 1c-04b` **Pacientes: formulario.** Alta y edición con validación de cédula o pasaporte y del representante de menores (RN-10, RN-12); activar y desactivar. CA: los errores de la API se muestran en español.
-- `[ ] 1c-05` **Catálogos:** procedimientos, sillones y odontólogos con su horario semanal.
+- `[x] 1c-05a` **Catálogos: pestañas y procedimientos.** Lista para todos los roles; crear, editar, activar y desactivar solo Admin (RN-16). CA: los errores de la API se muestran en español en el diálogo.
+- `[ ] 1c-05b` **Catálogos: sillones.** Lista; crear, renombrar, activar y desactivar solo Admin.
+- `[ ] 1c-05c` **Catálogos: odontólogos.** Lista; alta con su cuenta de usuario, edición, activar y desactivar solo Admin.
+- `[ ] 1c-05d` **Catálogos: horario semanal del odontólogo.** Editor de bloques por día que reemplaza el horario completo.
 - `[ ] 1c-06` **Agenda:** vista diaria y semanal por odontólogo.
 - `[ ] 1c-07` **Agendar cita:** formulario que muestra disponibilidad y errores de cruce de forma clara.
 - `[ ] 1c-08` **Acciones sobre la cita:** cancelar con motivo, completar, marcar inasistencia.
