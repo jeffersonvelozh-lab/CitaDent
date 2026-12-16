@@ -72,10 +72,27 @@ export const routes: Routes = [
           {
             path: 'odontologos',
             title: 'Odontólogos · CitaDent',
-            data: { what: 'la lista de odontólogos y sus horarios' },
             loadComponent: () =>
-              import('./features/catalogs/catalog-placeholder/catalog-placeholder').then(
-                (m) => m.CatalogPlaceholder,
+              import('./features/catalogs/dentists/dentists-page/dentists-page').then(
+                (m) => m.DentistsPage,
+              ),
+          },
+          {
+            path: 'odontologos/nuevo',
+            title: 'Nuevo odontólogo · CitaDent',
+            canActivate: [roleGuard('Admin')],
+            loadComponent: () =>
+              import('./features/catalogs/dentists/dentist-form-page/dentist-form-page').then(
+                (m) => m.DentistFormPage,
+              ),
+          },
+          {
+            path: 'odontologos/:id',
+            title: 'Editar odontólogo · CitaDent',
+            canActivate: [roleGuard('Admin')],
+            loadComponent: () =>
+              import('./features/catalogs/dentists/dentist-form-page/dentist-form-page').then(
+                (m) => m.DentistFormPage,
               ),
           },
         ],

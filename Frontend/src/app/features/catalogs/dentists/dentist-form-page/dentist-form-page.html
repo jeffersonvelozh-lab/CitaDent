@@ -1,0 +1,152 @@
+<p class="back"><a [routerLink]="listUrl">← Volver a odontólogos</a></p>
+
+<h2>{{ isNew ? 'Nuevo odontólogo' : 'Editar odontólogo' }}</h2>
+@if (dentistName(); as name) {
+  <p class="subtitle">{{ name }}</p>
+}
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando odontólogo" />
+} @else if (loadError(); as message) {
+  <div class="alert" role="alert">
+    <p>{{ message }}</p>
+    <a [routerLink]="listUrl">Volver a la lista de odontólogos</a>
+  </div>
+} @else {
+  @if (errorMessage(); as message) {
+    <div class="alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (isNew) {
+      <fieldset>
+        <legend>Cuenta de usuario</legend>
+        <p class="hint">
+          Con este correo y esta contraseña el odontólogo inicia sesión. Entrégale la contraseña de
+          forma segura.
+        </p>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Correo</mat-label>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            autocomplete="off"
+            [maxlength]="limits.email"
+            required
+          />
+          @if (hasError('email', 'required')) {
+            <mat-error>Ingresa el correo.</mat-error>
+          } @else if (hasError('email', 'email')) {
+            <mat-error>Ingresa un correo válido, por ejemplo nombre@clinica.ec.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Contraseña inicial</mat-label>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            required
+          />
+          <button
+            mat-button
+            matSuffix
+            type="button"
+            (click)="togglePassword()"
+            [attr.aria-pressed]="showPassword()"
+            aria-label="Mostrar contraseña"
+          >
+            {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+          <mat-hint>Al menos {{ limits.passwordMin }} caracteres.</mat-hint>
+          @if (hasError('password', 'required')) {
+            <mat-error>Ingresa la contraseña.</mat-error>
+          } @else if (hasError('password', 'minlength')) {
+            <mat-error
+              >La contraseña debe tener al menos {{ limits.passwordMin }} caracteres.</mat-error
+            >
+          }
+        </mat-form-field>
+      </fieldset>
+    }
+
+    <fieldset>
+      <legend>Datos profesionales</legend>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombres</mat-label>
+          <input
+            matInput
+            formControlName="firstName"
+            autocomplete="off"
+            [maxlength]="limits.name"
+            required
+          />
+          @if (hasError('firstName', 'required')) {
+            <mat-error>Ingresa los nombres.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Apellidos</mat-label>
+          <input
+            matInput
+            formControlName="lastName"
+            autocomplete="off"
+            [maxlength]="limits.name"
+            required
+          />
+          @if (hasError('lastName', 'required')) {
+            <mat-error>Ingresa los apellidos.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Número de licencia</mat-label>
+          <input
+            matInput
+            formControlName="licenseNumber"
+            autocomplete="off"
+            [maxlength]="limits.licenseNumber"
+            required
+          />
+          @if (hasError('licenseNumber', 'required')) {
+            <mat-error>Ingresa el número de licencia.</mat-error>
+          } @else if (serverError('licenseNumber'); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Especialidad (opcional)</mat-label>
+          <input
+            matInput
+            formControlName="specialty"
+            autocomplete="off"
+            [maxlength]="limits.specialty"
+          />
+        </mat-form-field>
+      </div>
+
+      @if (!isNew) {
+        <p class="hint">El correo y la contraseña del odontólogo se cambian en Usuarios.</p>
+      }
+    </fieldset>
+
+    <div class="actions">
+      <a mat-button [routerLink]="listUrl">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+}
