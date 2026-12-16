@@ -1,16 +1,20 @@
 import { Routes } from '@angular/router';
 
+import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
   {
     path: 'login',
     title: 'Iniciar sesión · CitaDent',
+    canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login-page/login-page').then((m) => m.LoginPage),
   },
   {
     path: '',
     component: Shell,
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'agenda' },
       {
@@ -34,6 +38,7 @@ export const routes: Routes = [
       {
         path: 'usuarios',
         title: 'Usuarios · CitaDent',
+        canActivate: [roleGuard('Admin')],
         loadComponent: () =>
           import('./features/users/users-page/users-page').then((m) => m.UsersPage),
       },

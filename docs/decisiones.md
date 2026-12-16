@@ -262,3 +262,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Estilos:** SCSS propio con variables CSS en `styles.scss` (colores, espacios, radio) y foco visible para el teclado. Angular Material se evaluará en 1c-04, al usar el primer formulario o tabla.
 - La CI todavía solo cubre el backend; agregar el frontend (`npm ci`, `ng build`, `ng test`) queda para una tarea aparte.
 **Motivo:** el token JWT vivirá en el navegador y con SSR los guards y el interceptor tendrían que distinguir entre servidor y navegador, sin ganancia para una aplicación interna detrás de un login.
+
+### Login, token e interceptor (1c-02)
+- La sesión (token, vencimiento, rol, nombre y correo) se guarda en **`sessionStorage`**: muere al cerrar la pestaña o el navegador, lo que conviene en computadoras compartidas de recepción. Se pierde al abrir otra pestaña, que pide login de nuevo. El nombre y el correo se leen del token sin validarlo; quien valida es la API.
+- `AuthService` (`core/auth`) expone la sesión como *signal*. Al arrancar descarta una sesión vencida o mal formada, y `isAuthenticated()` la cierra si venció mientras la app estaba abierta. No hay un temporizador que cierre la sesión justo al vencer: lo detecta el guard al navegar o el interceptor con el 401.
+- `authInterceptor` agrega `Authorization: Bearer` **solo** a las URL de `environment.apiUrl`, para no enviar el token a otros dominios. Ante un 401 (salvo del propio login) cierra la sesión y lleva a `/login?returnUrl=…`; un 403 no cierra la sesión.
+- Guards: `authGuard` en el layout (`canActivate` y `canActivateChild`), `roleGuard('Admin')` en `/usuarios` (otro rol va a `/agenda`) y `guestGuard` en `/login`. El login vuelve a `returnUrl` solo si es una ruta interna (empieza con `/`, no con `//` ni `/login`).
+- El menú oculta "Usuarios" a quien no es Admin; "Catálogos" lo ven todos porque la API permite leerlos a cualquier rol (se revisa en 1c-05).
+- Los mensajes de error del login viven en la propia pantalla hasta que 1c-03 cree el diccionario único.
+**Motivo:** la API ya decide qué puede hacer cada rol; el frontend solo evita pantallas que no sirven y no filtra el token fuera de la API.
