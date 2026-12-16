@@ -118,10 +118,11 @@ describe('LoginPage', () => {
   );
 
   it.each([
-    [401, 'Correo o contraseña incorrectos.'],
-    [0, 'No se pudo conectar con el servidor.'],
-    [500, 'No se pudo iniciar sesión. Intenta de nuevo.'],
-  ])('explains a failed login (status %s)', async (status, message) => {
+    [401, 'AUTH-INVALID-CREDENTIALS', 'Correo o contraseña incorrectos.'],
+    [400, 'VALIDATION', 'Algunos datos no son válidos. Revisa el formulario.'],
+    [0, '', 'No se pudo conectar con el servidor.'],
+    [500, 'INTERNAL', 'Ocurrió un error en el servidor. Intenta de nuevo.'],
+  ])('explains a failed login (status %s %s)', async (status, code, message) => {
     await open();
 
     await fillAndSubmit();
@@ -129,7 +130,7 @@ describe('LoginPage', () => {
     if (status === 0) {
       request.error(new ProgressEvent('error'));
     } else {
-      request.flush({ code: 'AUTH-INVALID-CREDENTIALS' }, { status, statusText: 'Error' });
+      request.flush({ code }, { status, statusText: 'Error' });
     }
     await harness.fixture.whenStable();
 

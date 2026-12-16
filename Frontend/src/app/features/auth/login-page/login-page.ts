@@ -1,10 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { toErrorMessage } from '../../../core/errors/api-error';
 
 const DEFAULT_RETURN_URL = '/agenda';
 
@@ -44,8 +44,7 @@ export class LoginPage {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => void this.router.navigateByUrl(this.returnUrl()),
-        // TODO(1c-03): move these messages to the shared error dictionary.
-        error: (error: unknown) => this.errorMessage.set(loginErrorMessage(error)),
+        error: (error: unknown) => this.errorMessage.set(toErrorMessage(error)),
       });
   }
 
@@ -61,16 +60,4 @@ export class LoginPage {
       ? url
       : DEFAULT_RETURN_URL;
   }
-}
-
-function loginErrorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
-    if (error.status === 401) {
-      return 'Correo o contraseña incorrectos.';
-    }
-    if (error.status === 0) {
-      return 'No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.';
-    }
-  }
-  return 'No se pudo iniciar sesión. Intenta de nuevo.';
 }
