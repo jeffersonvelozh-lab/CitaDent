@@ -7,7 +7,6 @@ import {
   isValidCedula,
   isValidPassport,
   notInFuture,
-  requiredText,
 } from './patient-validators';
 
 describe('patient validators', () => {
@@ -38,11 +37,6 @@ describe('patient validators', () => {
     it.each(['AB12', 'AB-12345', 'AB 12345', ''])('rejects "%s"', (value) => {
       expect(isValidPassport(value)).toBe(false);
     });
-  });
-
-  it('treats blank text as missing', () => {
-    expect(requiredText(new FormControl('   '))).toEqual({ required: true });
-    expect(requiredText(new FormControl(' Ana '))).toBeNull();
   });
 
   describe('documentNumberValidator', () => {

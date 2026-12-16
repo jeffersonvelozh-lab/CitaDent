@@ -13,6 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { filter, finalize, Observable, startWith } from 'rxjs';
 
 import { errorCodeOf, toErrorMessage } from '../../../core/errors/api-error';
+import { requiredText } from '../../../core/forms/validators';
 import { ageOn, clinicToday } from '../../../core/time/clinic-date';
 import { confirmAction } from '../../../shared/confirm-dialog/confirm-dialog';
 import {
@@ -27,7 +28,6 @@ import {
   guardianRequiredForMinor,
   isMinor,
   notInFuture,
-  requiredText,
 } from '../patient-validators';
 import { PatientsApi } from '../patients-api';
 

@@ -34,10 +34,6 @@ export function isValidPassport(value: string): boolean {
   return /^[A-Za-z0-9]{5,}$/.test(value);
 }
 
-/** Like `Validators.required`, but blank text counts as empty. */
-export const requiredText: ValidatorFn = (control) =>
-  typeof control.value === 'string' && control.value.trim() === '' ? { required: true } : null;
-
 /**
  * Checks the document number against the type chosen in the sibling `documentType` control.
  * Re-run it (`updateValueAndValidity`) when the type changes.
