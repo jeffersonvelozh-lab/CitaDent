@@ -325,3 +325,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - La lista muestra cuántos días trabaja cada odontólogo ("Sin horario" resaltado, porque sin horario no se le pueden agendar citas). El editor del horario llega en 1c-05d.
 - Activar y desactivar están en la lista, como en procedimientos y sillones; la confirmación avisa que el odontólogo tampoco podrá iniciar sesión.
 **Motivo:** un formulario con dos secciones y reglas distintas al crear y al editar no cabe bien en un diálogo, y validar como el backend evita errores genéricos.
+
+### Catálogos: horario semanal del odontólogo (1c-05d)
+- `/catalogos/odontologos/:id/horario`, **solo Admin** (`roleGuard`), como la API para cambiarlo. Se llega desde "Horario" en la lista y "Editar horario" en el formulario de edición. Recepción verá los horarios en la agenda y la disponibilidad (1c-06 y 1c-07); una vista de solo lectura para otros roles queda para después si hace falta.
+- **Un formulario con siete `FormArray`** (lunes a domingo), un bloque `{ start, end }` por fila con `input type="time"` en horas de la clínica. "Guardar horario" envía todo de una vez, porque el `PUT` reemplaza el horario completo; el cuerpo va de lunes a domingo y por hora de inicio, con horas `"HH:mm"` (la API responde `"HH:mm:ss"`).
+- **Reglas del dominio adelantadas** en `dentists/working-hours.ts`: `endAfterStart` por bloque (`WorkingHours`) y `noOverlap` por día (`Dentist.SetWeeklySchedule`): los bloques pueden tocarse (12:00 y 12:00), no cruzarse. Si se cambia la regla en el backend, hay que cambiarla ahí.
+- **Minutos libres:** `step="900"` solo guía al selector; no se exigen múltiplos de 15 porque el backend no lo hace (la disponibilidad ofrece inicios cada 15 minutos desde el inicio de cada bloque).
+- **Guardar sin bloques pide confirmación**, porque el odontólogo queda sin poder recibir citas. La página avisa que cambiar el horario no mueve ni cancela las citas ya agendadas (el backend no las revisa).
+- Fuera de alcance, candidatos para 1c-09: "copiar el lunes a los días hábiles" y avisar de cambios sin guardar al salir. Los errores de cada bloque se muestran como texto bajo el bloque, sin anunciarse a lectores de pantalla (revisar en 1c-09).
+**Motivo:** el horario se edita y se guarda como un todo, igual que lo trata la API, y los errores se ven en el día afectado antes de enviar.
