@@ -271,3 +271,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - El menú oculta "Usuarios" a quien no es Admin; "Catálogos" lo ven todos porque la API permite leerlos a cualquier rol (se revisa en 1c-05).
 - Los mensajes de error del login viven en la propia pantalla hasta que 1c-03 cree el diccionario único.
 **Motivo:** la API ya decide qué puede hacer cada rol; el frontend solo evita pantallas que no sirven y no filtra el token fuera de la API.
+
+### Traducción de errores al español (1c-03)
+- **Diccionario único** en `Frontend/src/app/core/errors/error-messages.ts`: `ERROR_CODES` (todos los códigos que el backend puede responder: los de `ErrorStatusCodes.cs` más `AUTH-INVALID-CREDENTIALS` e `INTERNAL`) y `ERROR_MESSAGES: Record<ErrorCode, string>`, así que **TypeScript no compila si un código no tiene mensaje**. Incluye los RN que aún no se lanzan (11, 13, 14, 15, 17, 18 y 19) porque el backend ya les asigna estado. RN-04 no está: nunca falla.
+- `toErrorMessage(error, entity?)` (`core/errors/api-error.ts`) lee el `code` del `ProblemDetails`; si no hay código (el 401 y el 403 de la autorización de ASP.NET llegan sin cuerpo, un fallo de red llega con estado 0) usa el estado HTTP. Un código desconocido deja un `console.warn` y también cae al estado. **Nunca muestra el `detail` del backend**, que está en inglés.
+- `DUPLICATE` y `NOT-FOUND` son genéricos en la API; la pantalla pasa la entidad (`patient`, `procedure`, `chair`, `dentist`, `user`, `appointment`, `scheduleBlock`) para decir qué está repetido o no existe.
+- **Códigos con más de una causa:** RN-05 (fuera de jornada o en un bloqueo), RN-10 (cédula o pasaporte), RN-16 (duración o precio) y `DUPLICATE` del odontólogo (correo o licencia) tienen un mensaje que cubre ambas causas. Distinguirlas exige un subcódigo en el backend (deuda); mientras tanto, los formularios validan antes de enviar.
+- **Mantenimiento:** la lista se copia a mano del backend. Quien agregue un código en el backend debe agregarlo a `ERROR_CODES` y a la lista de la prueba `api-error.spec.ts`.
+- No hay componente visual de errores: cada pantalla muestra el mensaje (1c-04 en adelante) y el pulido llega en 1c-09.
+**Motivo:** un solo lugar para redactar y revisar los mensajes, con el compilador cuidando que ninguno falte.
