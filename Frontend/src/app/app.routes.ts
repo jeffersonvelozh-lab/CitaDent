@@ -49,9 +49,37 @@ export const routes: Routes = [
       },
       {
         path: 'catalogos',
-        title: 'Catálogos · CitaDent',
         loadComponent: () =>
           import('./features/catalogs/catalogs-page/catalogs-page').then((m) => m.CatalogsPage),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'procedimientos' },
+          {
+            path: 'procedimientos',
+            title: 'Procedimientos · CitaDent',
+            loadComponent: () =>
+              import('./features/catalogs/procedures/procedures-page/procedures-page').then(
+                (m) => m.ProceduresPage,
+              ),
+          },
+          {
+            path: 'sillones',
+            title: 'Sillones · CitaDent',
+            data: { what: 'la lista de sillones' },
+            loadComponent: () =>
+              import('./features/catalogs/catalog-placeholder/catalog-placeholder').then(
+                (m) => m.CatalogPlaceholder,
+              ),
+          },
+          {
+            path: 'odontologos',
+            title: 'Odontólogos · CitaDent',
+            data: { what: 'la lista de odontólogos y sus horarios' },
+            loadComponent: () =>
+              import('./features/catalogs/catalog-placeholder/catalog-placeholder').then(
+                (m) => m.CatalogPlaceholder,
+              ),
+          },
+        ],
       },
       {
         path: 'usuarios',

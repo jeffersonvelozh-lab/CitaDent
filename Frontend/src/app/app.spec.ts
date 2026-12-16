@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -8,7 +10,9 @@ import { fakeSession, storeSession } from './core/auth/auth.testing';
 describe('App routes', () => {
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
   describe('with a session', () => {
@@ -32,6 +36,12 @@ describe('App routes', () => {
 
       expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(heading);
       expect(harness.fixture.nativeElement.querySelector('app-shell')).not.toBeNull();
+    });
+
+    it('opens the procedures tab of the catalogs by default', async () => {
+      await RouterTestingHarness.create('/catalogos');
+
+      expect(TestBed.inject(Router).url).toBe('/catalogos/procedimientos');
     });
 
     it('shows the not-found page for an unknown route', async () => {
