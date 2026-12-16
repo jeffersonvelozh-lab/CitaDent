@@ -77,7 +77,7 @@ Objetivo: una API que permita iniciar sesión por rol y gestionar pacientes, cat
 ## Fase 1c: Frontend Angular
 Objetivo: interfaz en español para Recepción, Odontólogo y Admin.
 
-- `[ ] 1c-01` **Proyecto Angular y estructura.** Rutas, carpeta por funcionalidad, estilos base, entorno local. CA: `ng serve` muestra una pantalla vacía con layout.
+- `[x] 1c-01` **Proyecto Angular y estructura.** Rutas, carpeta por funcionalidad, estilos base, entorno local. CA: `ng serve` muestra una pantalla vacía con layout.
 - `[ ] 1c-02` **Login, almacenamiento del token e interceptor.** Guard por rol. CA: rutas protegidas redirigen al login; el token se adjunta a las llamadas.
 - `[ ] 1c-03` **Traducción de errores RN-xx a español.** Diccionario único de mensajes. CA: cada código del backend tiene su mensaje.
 - `[ ] 1c-04` **Pacientes:** lista con búsqueda, formulario de alta y edición, validación del representante de menores.
