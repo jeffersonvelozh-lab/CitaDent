@@ -70,7 +70,7 @@ Objetivo: una API que permita iniciar sesión por rol y gestionar pacientes, cat
 - `[x] 1b-18b` **Medir las consultas de agenda.** Con miles de citas y bloqueos ficticios en una base temporal, revisar los planes de ejecución de la agenda, la disponibilidad, los bloqueos y la carga del contexto. CA: resultados en `docs/decisiones.md` y la decisión de agregar o no índices; si hacen falta, con una migración nueva.
 - `[x] 1b-19a` **OpenAPI y Swagger UI.** El documento OpenAPI declara el esquema Bearer (JWT) y marca qué operaciones lo exigen; Swagger UI (Swashbuckle) lo muestra en Development. CA: Swagger documenta los endpoints con autenticación; pruebas que lo comprueban.
 - `[x] 1b-19b` **Pruebas de extremo a extremo de la API.** CA: un recorrido completo (login, crear paciente, agendar, cancelar) pasa con `WebApplicationFactory`, solo por HTTP y con tokens del login.
-- `[ ] 1b-20` **Cierre de fase.** Actualizar README, `docs/traspaso.md`, `docs/decisiones.md`; CI en verde; etiqueta `fase-1b`.
+- `[x] 1b-20` **Cierre de fase.** Actualizar README, `docs/traspaso.md`, `docs/decisiones.md`; CI en verde; etiqueta `fase-1b`.
 
 ---
 
