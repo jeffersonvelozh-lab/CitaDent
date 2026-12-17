@@ -1,0 +1,162 @@
+:host {
+  display: block;
+  max-width: 48rem;
+}
+
+.back {
+  margin-bottom: var(--space-2);
+}
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-error);
+  background: #fdecea;
+  border-radius: var(--radius);
+
+  p {
+    margin: 0;
+  }
+}
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+}
+
+.document {
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.new-patient,
+.hint,
+.day-label {
+  margin: 0;
+}
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+.day-label {
+  font-weight: 600;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.date {
+  max-width: 11rem;
+}
+
+.progress {
+  height: 4px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+
+  p {
+    margin: 0;
+  }
+}
+
+.day-nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.slot-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.slot {
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-primary-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  &.selected {
+    color: #fff;
+    background: var(--color-primary);
+  }
+}
+
+.chair {
+  max-width: 16rem;
+  margin-top: var(--space-2);
+}
+
+.summary {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius);
+
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 1rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  dd::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

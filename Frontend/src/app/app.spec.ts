@@ -71,6 +71,23 @@ describe('App routes', () => {
     });
   });
 
+  it('keeps a dentist out of booking appointments', async () => {
+    storeSession(fakeSession('Dentist'));
+
+    await RouterTestingHarness.create('/agenda/nueva');
+
+    expect(TestBed.inject(Router).url).toBe('/agenda');
+  });
+
+  it('lets Reception book appointments', async () => {
+    storeSession(fakeSession('Reception'));
+
+    const harness = await RouterTestingHarness.create('/agenda/nueva');
+
+    expect(TestBed.inject(Router).url).toBe('/agenda/nueva');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Agendar cita');
+  });
+
   it('keeps Reception out of the users page', async () => {
     storeSession(fakeSession('Reception'));
 

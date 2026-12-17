@@ -1,4 +1,9 @@
-<h1>Agenda</h1>
+<div class="page-header">
+  <h1>Agenda</h1>
+  @if (canSchedule) {
+    <a mat-flat-button routerLink="/agenda/nueva" [queryParams]="scheduleQuery()">Agendar cita</a>
+  }
+</div>
 
 <div class="toolbar">
   <mat-button-toggle-group

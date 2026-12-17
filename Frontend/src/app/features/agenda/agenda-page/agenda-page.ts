@@ -75,6 +75,8 @@ export class AgendaPage {
 
   protected readonly today = clinicToday();
   protected readonly isDentist = this.auth.hasRole('Dentist');
+  /** Booking is for Admin and Reception, as in the API. */
+  protected readonly canSchedule = this.auth.hasRole('Admin', 'Reception');
 
   protected readonly view = signal<AgendaView>('day');
   protected readonly day = signal(this.today);
@@ -109,6 +111,11 @@ export class AgendaPage {
       };
     });
   });
+  /** "Agendar cita" starts from the day (if not past) and the dentist on screen. */
+  protected readonly scheduleQuery = computed(() => ({
+    fecha: this.day() > this.today ? this.day() : null,
+    odontologo: this.dentistId(),
+  }));
   protected readonly dentistOptions = computed(() =>
     this.dentists().map((dentist) => ({ id: dentist.id, name: dentistFullName(dentist) })),
   );

@@ -1,0 +1,182 @@
+<p class="back"><a routerLink="/agenda">← Volver a la agenda</a></p>
+
+<h1>Agendar cita</h1>
+
+@if (catalogsLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando odontólogos y procedimientos" />
+} @else if (catalogsError(); as message) {
+  <div class="alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="reloadCatalogs()">Reintentar</button>
+  </div>
+} @else {
+  @if (errorMessage(); as message) {
+    <div class="alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <fieldset>
+      <legend>Paciente</legend>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Buscar por nombre o documento</mat-label>
+        <input
+          matInput
+          formControlName="patient"
+          [matAutocomplete]="patientList"
+          autocomplete="off"
+        />
+        <mat-autocomplete #patientList="matAutocomplete" [displayWith]="displayPatient">
+          @for (patient of patientOptions(); track patient.id) {
+            <mat-option [value]="patient">
+              {{ patient.firstName }} {{ patient.lastName }}
+              <small class="document">{{ patientDocument(patient) }}</small>
+            </mat-option>
+          }
+        </mat-autocomplete>
+        <mat-hint>Escribe al menos 2 letras y elige un paciente de la lista.</mat-hint>
+        @if (hasError('patient', 'patientNotPicked')) {
+          <mat-error>Elige un paciente de la lista.</mat-error>
+        }
+      </mat-form-field>
+
+      <p class="new-patient">
+        ¿No está registrado? <a routerLink="/pacientes/nuevo">Nuevo paciente</a>
+      </p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Odontólogo, procedimiento y día</legend>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Odontólogo</mat-label>
+        <mat-select formControlName="dentistId">
+          @for (option of dentistOptions(); track option.id) {
+            <mat-option [value]="option.id">{{ option.name }}</mat-option>
+          }
+        </mat-select>
+        @if (hasError('dentistId', 'required')) {
+          <mat-error>Elige un odontólogo.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Procedimiento</mat-label>
+        <mat-select formControlName="procedureId">
+          @for (procedure of procedures(); track procedure.id) {
+            <mat-option [value]="procedure.id">{{ procedureLabel(procedure) }}</mat-option>
+          }
+        </mat-select>
+        @if (hasError('procedureId', 'required')) {
+          <mat-error>Elige un procedimiento.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="date">
+        <mat-label>Día</mat-label>
+        <input matInput type="date" formControlName="day" [min]="today" />
+        @if (hasError('day', 'required')) {
+          <mat-error>Elige un día.</mat-error>
+        } @else if (hasError('day', 'past')) {
+          <mat-error>No se puede agendar en un día pasado.</mat-error>
+        }
+      </mat-form-field>
+    </fieldset>
+
+    <fieldset class="slots">
+      <legend>Horario</legend>
+
+      <div class="progress">
+        @if (slotsLoading()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Buscando horarios libres" />
+        }
+      </div>
+
+      @if (slotsError(); as message) {
+        <div class="alert" role="alert">
+          <p>{{ message }}</p>
+          <button mat-stroked-button type="button" (click)="reloadSlots()">Reintentar</button>
+        </div>
+      } @else if (slots(); as list) {
+        <p class="day-label">{{ dayLabel() }}</p>
+        @if (list.length === 0) {
+          <div class="empty">
+            <p>No hay horarios libres este día.</p>
+            <p class="hint">
+              El día puede estar fuera de la jornada del odontólogo, bloqueado o completamente
+              ocupado.
+            </p>
+            <div class="day-nav">
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="previousDay()"
+                [disabled]="isFirstDay()"
+              >
+                ‹ Día anterior
+              </button>
+              <button mat-stroked-button type="button" (click)="nextDay()">Día siguiente ›</button>
+            </div>
+          </div>
+        } @else {
+          <div class="slot-list" role="group" aria-label="Horarios libres">
+            @for (option of slotOptions(); track option.slot.startsAt) {
+              <button
+                type="button"
+                class="slot"
+                [class.selected]="option.selected"
+                [attr.aria-pressed]="option.selected"
+                (click)="pickSlot(option.slot)"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+
+          @if (selectedSlot(); as slot) {
+            <mat-form-field appearance="outline" class="chair">
+              <mat-label>Sillón</mat-label>
+              <mat-select [value]="chairId()" (selectionChange)="pickChair($event.value)">
+                @for (chair of slot.freeChairs; track chair.id) {
+                  <mat-option [value]="chair.id">{{ chair.name }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint>Sillones libres en ese horario.</mat-hint>
+            </mat-form-field>
+          }
+        }
+      } @else {
+        <p class="hint">
+          Elige el odontólogo, el procedimiento y el día para ver los horarios libres.
+        </p>
+      }
+    </fieldset>
+
+    @if (summary(); as booking) {
+      <section class="summary" aria-label="Resumen de la cita">
+        <h2>Resumen</h2>
+        <dl>
+          <dt>Paciente</dt>
+          <dd>{{ booking.patient }}</dd>
+          <dt>Odontólogo</dt>
+          <dd>{{ booking.dentist }}</dd>
+          <dt>Procedimiento</dt>
+          <dd>{{ booking.procedure }}</dd>
+          <dt>Cuándo</dt>
+          <dd>{{ booking.when }}</dd>
+          <dt>Sillón</dt>
+          <dd>{{ booking.chair }}</dd>
+        </dl>
+      </section>
+    }
+
+    <div class="actions">
+      <a mat-button routerLink="/agenda">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? 'Agendando…' : 'Agendar' }}
+      </button>
+    </div>
+  </form>
+}

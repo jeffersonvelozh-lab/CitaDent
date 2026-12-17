@@ -260,6 +260,37 @@ describe('AgendaPage', () => {
     expect(rows()).toHaveLength(1);
   });
 
+  describe("'Agendar cita'", () => {
+    const scheduleLink = () =>
+      Array.from(element().querySelectorAll<HTMLAnchorElement>('a')).find(
+        (a) => a.textContent?.trim() === 'Agendar cita',
+      );
+
+    it('starts from the future day and the dentist on screen', async () => {
+      const future = addDays(today, 3);
+      await open('Reception', `/agenda?fecha=${future}&odontologo=d-2`);
+      await respond([]);
+
+      expect(scheduleLink()?.getAttribute('href')).toBe(
+        `/agenda/nueva?fecha=${future}&odontologo=d-2`,
+      );
+    });
+
+    it('leaves a past day out', async () => {
+      await open('Admin', `/agenda?fecha=${addDays(today, -3)}`);
+      await respond([]);
+
+      expect(scheduleLink()?.getAttribute('href')).toBe('/agenda/nueva');
+    });
+
+    it('is not offered to a dentist', async () => {
+      await open('Dentist', '/agenda', 'u-1');
+      await respond([]);
+
+      expect(scheduleLink()).toBeUndefined();
+    });
+  });
+
   describe('week view', () => {
     const weekDays = () =>
       Array.from(element().querySelectorAll('section.week-day'), (section) => ({

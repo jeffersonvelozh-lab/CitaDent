@@ -3,7 +3,12 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { AgendaItem } from './agenda.models';
+import {
+  AgendaItem,
+  Appointment,
+  AvailableSlot,
+  ScheduleAppointmentRequest,
+} from './agenda.models';
 
 @Injectable({ providedIn: 'root' })
 export class AppointmentsApi {
@@ -20,5 +25,22 @@ export class AppointmentsApi {
       params = params.set('dentistId', dentistId);
     }
     return this.http.get<AgendaItem[]>(this.baseUrl, { params });
+  }
+
+  /**
+   * The free starts, every 15 minutes, of the dentist for the procedure on a clinic day
+   * (`yyyy-MM-dd`), each with its free chairs; past starts are left out. It reserves nothing.
+   */
+  availability(dentistId: string, procedureId: string, day: string): Observable<AvailableSlot[]> {
+    const params = new HttpParams()
+      .set('dentistId', dentistId)
+      .set('procedureId', procedureId)
+      .set('day', day);
+    return this.http.get<AvailableSlot[]>(`${this.baseUrl}/availability`, { params });
+  }
+
+  /** Books an appointment; the API checks the rules again (RN-02, RN-03, RN-05, RN-06). */
+  schedule(request: ScheduleAppointmentRequest): Observable<Appointment> {
+    return this.http.post<Appointment>(this.baseUrl, request);
   }
 }

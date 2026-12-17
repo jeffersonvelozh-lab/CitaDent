@@ -24,6 +24,15 @@ export const routes: Routes = [
           import('./features/agenda/agenda-page/agenda-page').then((m) => m.AgendaPage),
       },
       {
+        path: 'agenda/nueva',
+        title: 'Agendar cita · CitaDent',
+        canActivate: [roleGuard('Admin', 'Reception')],
+        loadComponent: () =>
+          import('./features/agenda/schedule-appointment-page/schedule-appointment-page').then(
+            (m) => m.ScheduleAppointmentPage,
+          ),
+      },
+      {
         path: 'pacientes',
         title: 'Pacientes · CitaDent',
         loadComponent: () =>

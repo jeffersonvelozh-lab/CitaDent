@@ -36,4 +36,31 @@ describe('AppointmentsApi', () => {
     expect(call.request.params.get('dentistId')).toBe('d-1');
     call.flush([]);
   });
+
+  it('asks for the free times of a dentist for a procedure on a day', () => {
+    api.availability('d-1', 'pr-1', '2026-12-16').subscribe();
+
+    const call = backend.expectOne((r) => r.url === '/api/appointments/availability');
+    expect(call.request.method).toBe('GET');
+    expect(call.request.params.get('dentistId')).toBe('d-1');
+    expect(call.request.params.get('procedureId')).toBe('pr-1');
+    expect(call.request.params.get('day')).toBe('2026-12-16');
+    call.flush([]);
+  });
+
+  it('books an appointment', () => {
+    const request = {
+      patientId: 'p-1',
+      dentistId: 'd-1',
+      chairId: 'c-1',
+      procedureId: 'pr-1',
+      startsAt: '2026-12-16T13:00:00Z',
+    };
+    api.schedule(request).subscribe();
+
+    const call = backend.expectOne('/api/appointments');
+    expect(call.request.method).toBe('POST');
+    expect(call.request.body).toEqual(request);
+    call.flush({});
+  });
 });
