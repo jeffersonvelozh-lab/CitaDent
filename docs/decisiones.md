@@ -352,3 +352,13 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **La tabla se sacó a `features/agenda/agenda-table/`**, un componente de presentación (`items`, `showDentist`, `caption`) que usan las dos vistas.
 - Límite: una cita que empieza antes del lunes y termina ya dentro de la semana (cruzando la medianoche del domingo) la devuelve la API, pero no se muestra, porque su inicio cae fuera de los 7 días. Con los horarios de la clínica no debería ocurrir.
 **Motivo:** la recepción ve de un vistazo la carga de la semana y salta al día que le interesa, sin perder el filtro ni el día al cambiar de vista.
+
+### Agendar cita (1c-07)
+- **Página propia `/agenda/nueva`**, no diálogo, solo para Admin y Recepción (`roleGuard`, como el `POST` de la API). Se llega desde "Agendar cita" en la agenda, que pasa el día (si no es pasado) y el odontólogo que se están viendo: `/agenda/nueva?fecha=yyyy-MM-dd&odontologo=<id>`. Un día pasado o inválido en la URL se cambia por hoy.
+- **Una sola pantalla que se va llenando**, sin asistente por pasos: paciente (autocompletado sobre `GET /api/patients`, solo activos, desde 2 letras y tras 300 ms), odontólogo y procedimiento (solo activos, con la duración), y día (no deja elegir días pasados). Al lado del paciente hay un enlace a "Nuevo paciente"; no vuelve solo al formulario.
+- **La disponibilidad se pide sola** (`GET /api/appointments/availability`) cuando están el odontólogo, el procedimiento y el día, y otra vez si cambia alguno; cada horario libre es un botón con `aria-pressed`. Sin horarios, se explica por qué puede ser y se ofrece el día anterior o el siguiente.
+- **Al elegir una hora se elige el primer sillón libre** de ese horario, que se puede cambiar por otro de sus `freeChairs`. Se envía `startsAt` tal como lo dio la API.
+- **Errores de cruce:** si al agendar la API responde RN-02, RN-03, RN-05 o RN-06 (alguien ocupó el horario o la hora pasó desde que se consultó), se muestra el mensaje en español con "Elige otro horario; la disponibilidad se actualizó", se quita la hora elegida y se vuelve a pedir la disponibilidad. Otros errores solo muestran su mensaje.
+- Al agendar se muestra "Cita agendada." y se vuelve a la agenda de ese día y odontólogo.
+- Límites: los horarios se ofrecen cada 15 minutos, como los da la API (ver "Límites conocidos" en el traspaso); el formulario no permite escribir una hora libre. Si falla la búsqueda de pacientes, la lista queda vacía sin aviso. No se avisa de cambios sin guardar al salir (candidato para 1c-09).
+**Motivo:** la recepción agenda viendo solo lo que está libre y, si alguien se le adelanta, ve al instante qué queda sin recargar la página.
