@@ -1,14 +1,38 @@
 <h1>Agenda</h1>
 
 <div class="toolbar">
-  <div class="day-nav" role="group" aria-label="Cambiar de día">
-    <button mat-stroked-button type="button" (click)="previousDay()" aria-label="Día anterior">
+  <mat-button-toggle-group
+    [value]="view()"
+    (change)="pickView($event.value)"
+    hideSingleSelectionIndicator
+    aria-label="Vista de la agenda"
+  >
+    <mat-button-toggle value="day">Día</mat-button-toggle>
+    <mat-button-toggle value="week">Semana</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  <div
+    class="day-nav"
+    role="group"
+    [attr.aria-label]="view() === 'week' ? 'Cambiar de semana' : 'Cambiar de día'"
+  >
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="previous()"
+      [attr.aria-label]="view() === 'week' ? 'Semana anterior' : 'Día anterior'"
+    >
       ‹ Anterior
     </button>
-    <button mat-stroked-button type="button" (click)="goToToday()" [disabled]="isToday()">
+    <button mat-stroked-button type="button" (click)="goToToday()" [disabled]="showsToday()">
       Hoy
     </button>
-    <button mat-stroked-button type="button" (click)="nextDay()" aria-label="Día siguiente">
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="next()"
+      [attr.aria-label]="view() === 'week' ? 'Semana siguiente' : 'Día siguiente'"
+    >
       Siguiente ›
     </button>
   </div>
@@ -33,12 +57,16 @@
   <button mat-button type="button" (click)="reload()">Actualizar</button>
 </div>
 
-<h2 class="day-title">
-  {{ dayLabel() }}
-  @if (isToday()) {
-    <span class="today">Hoy</span>
-  }
-</h2>
+@if (view() === 'week') {
+  <h2 class="day-title">Semana del {{ weekLabel() }}</h2>
+} @else {
+  <h2 class="day-title">
+    {{ dayLabel() }}
+    @if (isToday()) {
+      <span class="today">Hoy</span>
+    }
+  </h2>
+}
 
 <div class="progress">
   @if (loading()) {
@@ -52,56 +80,39 @@
     <button mat-stroked-button type="button" (click)="reload()">Reintentar</button>
   </div>
 } @else if (items(); as list) {
-  @if (list.length === 0) {
+  @if (view() === 'week') {
+    @for (weekDay of weekDays(); track weekDay.day) {
+      <section class="week-day" [attr.aria-labelledby]="'day-' + weekDay.day">
+        <h3 class="week-day-title" [id]="'day-' + weekDay.day">
+          <a
+            [routerLink]="[]"
+            [queryParams]="weekDay.query"
+            queryParamsHandling="merge"
+            [attr.aria-label]="'Ver la agenda del ' + weekDay.label"
+            >{{ weekDay.label }}</a
+          >
+          @if (weekDay.isToday) {
+            <span class="today">Hoy</span>
+          }
+        </h3>
+        @if (weekDay.items.length === 0) {
+          <p class="empty-day">Sin citas</p>
+        } @else {
+          <app-agenda-table
+            [items]="weekDay.items"
+            [showDentist]="showDentist()"
+            [caption]="'Citas del ' + weekDay.label"
+          />
+        }
+      </section>
+    }
+  } @else if (list.length === 0) {
     <p class="empty">No hay citas este día.</p>
   } @else {
-    <div class="table-wrapper">
-      <table mat-table [dataSource]="rows()">
-        <caption class="visually-hidden">
-          Citas del
-          {{
-            dayLabel()
-          }}
-        </caption>
-
-        <ng-container matColumnDef="time">
-          <th mat-header-cell *matHeaderCellDef scope="col">Hora</th>
-          <td mat-cell *matCellDef="let row" class="time">{{ row.time }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="patient">
-          <th mat-header-cell *matHeaderCellDef scope="col">Paciente</th>
-          <td mat-cell *matCellDef="let row">{{ row.patientName }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="procedure">
-          <th mat-header-cell *matHeaderCellDef scope="col">Procedimiento</th>
-          <td mat-cell *matCellDef="let row">{{ row.procedureName }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="chair">
-          <th mat-header-cell *matHeaderCellDef scope="col">Sillón</th>
-          <td mat-cell *matCellDef="let row">{{ row.chairName }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="dentist">
-          <th mat-header-cell *matHeaderCellDef scope="col">Odontólogo</th>
-          <td mat-cell *matCellDef="let row">{{ row.dentistName }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef scope="col">Estado</th>
-          <td mat-cell *matCellDef="let row">
-            <span class="status" [attr.data-status]="row.status">{{ row.statusLabel }}</span>
-            @if (row.cancelReason) {
-              <span class="reason">Motivo: {{ row.cancelReason }}</span>
-            }
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="columns()"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns()" [class.muted]="row.muted"></tr>
-      </table>
-    </div>
+    <app-agenda-table
+      [items]="list"
+      [showDentist]="showDentist()"
+      [caption]="'Citas del ' + dayLabel()"
+    />
   }
 }

@@ -1,4 +1,15 @@
-import { addDays, ageOn, clinicTime, clinicToday, formatDayLong, isClinicDay } from './clinic-date';
+import {
+  addDays,
+  ageOn,
+  clinicDayOf,
+  clinicTime,
+  clinicToday,
+  formatDayLong,
+  formatDayShort,
+  formatWeekRange,
+  isClinicDay,
+  startOfWeek,
+} from './clinic-date';
 
 describe('clinicToday', () => {
   it('uses the clinic day, not the UTC day', () => {
@@ -73,5 +84,49 @@ describe('formatDayLong', () => {
   it('writes the day in Spanish', () => {
     expect(formatDayLong('2026-12-16')).toBe('miércoles, 16 de diciembre de 2026');
     expect(formatDayLong('2027-01-04')).toBe('lunes, 4 de enero de 2027');
+  });
+});
+
+describe('clinicDayOf', () => {
+  it('gives the clinic day of an instant, not the UTC day', () => {
+    expect(clinicDayOf('2026-12-16T13:00:00Z')).toBe('2026-12-16');
+    // 03:00 UTC on 17 December is 22:00 on 16 December in Guayaquil.
+    expect(clinicDayOf('2026-12-17T03:00:00Z')).toBe('2026-12-16');
+    expect(clinicDayOf('2026-12-17T05:00:00Z')).toBe('2026-12-17');
+    expect(clinicDayOf('2026-12-16T23:59:00-05:00')).toBe('2026-12-16');
+  });
+});
+
+describe('startOfWeek', () => {
+  it.each([
+    ['2026-12-14', '2026-12-14'],
+    ['2026-12-16', '2026-12-14'],
+    ['2026-12-20', '2026-12-14'],
+    ['2026-12-21', '2026-12-21'],
+    ['2027-01-01', '2026-12-28'],
+    ['2026-03-01', '2026-02-23'],
+  ])('the Monday of the week of %s is %s', (day, monday) => {
+    expect(startOfWeek(day)).toBe(monday);
+  });
+});
+
+describe('formatDayShort', () => {
+  it('writes the day in Spanish without the year', () => {
+    expect(formatDayShort('2026-12-14')).toBe('lunes, 14 de diciembre');
+    expect(formatDayShort('2026-12-20')).toBe('domingo, 20 de diciembre');
+  });
+});
+
+describe('formatWeekRange', () => {
+  it('writes the week from Monday to Sunday', () => {
+    expect(formatWeekRange('2026-12-14')).toBe('14 al 20 de diciembre de 2026');
+  });
+
+  it('names both months when the week crosses months', () => {
+    expect(formatWeekRange('2026-11-30')).toBe('30 de noviembre al 6 de diciembre de 2026');
+  });
+
+  it('names both years when the week crosses years', () => {
+    expect(formatWeekRange('2026-12-28')).toBe('28 de diciembre de 2026 al 3 de enero de 2027');
   });
 });

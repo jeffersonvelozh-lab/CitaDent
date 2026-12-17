@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   catchError,
   combineLatest,
@@ -26,32 +26,42 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { toErrorMessage } from '../../../core/errors/api-error';
 import {
   addDays,
-  clinicTime,
+  clinicDayOf,
   clinicToday,
   formatDayLong,
+  formatDayShort,
+  formatWeekRange,
   isClinicDay,
+  startOfWeek,
 } from '../../../core/time/clinic-date';
 import { Dentist, dentistFullName } from '../../catalogs/dentists/dentist.models';
 import { DentistsApi } from '../../catalogs/dentists/dentists-api';
-import { AgendaItem, APPOINTMENT_STATUS_LABELS } from '../agenda.models';
+import { AgendaItem } from '../agenda.models';
+import { AgendaTable } from '../agenda-table/agenda-table';
 import { AppointmentsApi } from '../appointments-api';
+
+/** One clinic day (`day`) or the week, Monday to Sunday, that holds it (`week`). */
+export type AgendaView = 'day' | 'week';
 
 /** Marks "this dentist's own agenda could not be found" apart from "every dentist" (`null`). */
 const NO_OWN_DENTIST = Symbol('no own dentist');
 
 /**
- * The agenda of one clinic day (`/agenda?fecha=yyyy-MM-dd&odontologo=<id>`), in every state.
- * Reception and Admin see every dentist or pick one; a dentist sees only their own agenda.
+ * The agenda of one clinic day (`/agenda?fecha=yyyy-MM-dd&odontologo=<id>`), or of the week, Monday
+ * to Sunday, that holds that day (`&vista=semana`), in every state. Reception and Admin see every
+ * dentist or pick one; a dentist sees only their own agenda.
  */
 @Component({
   selector: 'app-agenda-page',
   imports: [
+    AgendaTable,
     MatButtonModule,
+    MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
-    MatTableModule,
+    RouterLink,
   ],
   templateUrl: './agenda-page.html',
   styleUrl: './agenda-page.scss',
@@ -66,6 +76,7 @@ export class AgendaPage {
   protected readonly today = clinicToday();
   protected readonly isDentist = this.auth.hasRole('Dentist');
 
+  protected readonly view = signal<AgendaView>('day');
   protected readonly day = signal(this.today);
   protected readonly dentistId = signal<string | null>(null);
   protected readonly dentists = signal<Dentist[]>([]);
@@ -75,20 +86,29 @@ export class AgendaPage {
 
   protected readonly dayLabel = computed(() => formatDayLong(this.day()));
   protected readonly isToday = computed(() => this.day() === this.today);
+  protected readonly weekStart = computed(() => startOfWeek(this.day()));
+  protected readonly weekLabel = computed(() => formatWeekRange(this.weekStart()));
+  /** "Hoy" does nothing when the day, or the week, on screen already holds today. */
+  protected readonly showsToday = computed(() =>
+    this.view() === 'week' ? this.weekStart() === startOfWeek(this.today) : this.isToday(),
+  );
   /** The dentist column only helps when the agenda mixes several dentists. */
-  protected readonly columns = computed(() =>
-    this.isDentist || this.dentistId() !== null
-      ? ['time', 'patient', 'procedure', 'chair', 'status']
-      : ['time', 'patient', 'procedure', 'chair', 'dentist', 'status'],
-  );
-  protected readonly rows = computed(() =>
-    (this.items() ?? []).map((item) => ({
-      ...item,
-      time: `${clinicTime(item.startsAt)}–${clinicTime(item.endsAt)}`,
-      statusLabel: APPOINTMENT_STATUS_LABELS[item.status],
-      muted: item.status === 'Cancelled' || item.status === 'NoShow',
-    })),
-  );
+  protected readonly showDentist = computed(() => !this.isDentist && this.dentistId() === null);
+  /** The seven days of the week on screen, each with its appointments by clinic day of start. */
+  protected readonly weekDays = computed(() => {
+    const items = this.items() ?? [];
+    return Array.from({ length: 7 }, (_, offset) => {
+      const day = addDays(this.weekStart(), offset);
+      return {
+        day,
+        label: formatDayShort(day),
+        isToday: day === this.today,
+        // Today is the default day, so it is left out of the URL.
+        query: { vista: null, fecha: day === this.today ? null : day },
+        items: items.filter((item) => clinicDayOf(item.startsAt) === day),
+      };
+    });
+  });
   protected readonly dentistOptions = computed(() =>
     this.dentists().map((dentist) => ({ id: dentist.id, name: dentistFullName(dentist) })),
   );
@@ -113,17 +133,19 @@ export class AgendaPage {
         map(([params, own]) => {
           const day = params.get('fecha');
           return {
+            view: (params.get('vista') === 'semana' ? 'week' : 'day') as AgendaView,
             day: isClinicDay(day) ? day : this.today,
             dentistId: own === undefined ? params.get('odontologo') : own,
           };
         }),
-        tap(({ day, dentistId }) => {
+        tap(({ view, day, dentistId }) => {
+          this.view.set(view);
           this.day.set(day);
           this.dentistId.set(typeof dentistId === 'string' ? dentistId : null);
           this.loading.set(true);
           this.loadError.set(null);
         }),
-        switchMap(({ day, dentistId }) => {
+        switchMap(({ view, day, dentistId }) => {
           if (typeof dentistId === 'symbol') {
             this.items.set(null);
             this.loadError.set(
@@ -132,7 +154,9 @@ export class AgendaPage {
             this.loading.set(false);
             return EMPTY;
           }
-          return this.api.list(day, day, dentistId).pipe(
+          const from = view === 'week' ? startOfWeek(day) : day;
+          const to = view === 'week' ? addDays(from, 6) : day;
+          return this.api.list(from, to, dentistId).pipe(
             catchError((error: unknown) => {
               this.items.set(null);
               this.loadError.set(toErrorMessage(error));
@@ -146,12 +170,18 @@ export class AgendaPage {
       .subscribe((items) => this.items.set(items));
   }
 
-  protected previousDay(): void {
-    this.goTo(addDays(this.day(), -1));
+  /** One day back in the day view, one week back in the week view. */
+  protected previous(): void {
+    this.goTo(addDays(this.day(), this.view() === 'week' ? -7 : -1));
   }
 
-  protected nextDay(): void {
-    this.goTo(addDays(this.day(), 1));
+  protected next(): void {
+    this.goTo(addDays(this.day(), this.view() === 'week' ? 7 : 1));
+  }
+
+  /** Keeps the day, so going back to the day view shows the same day. */
+  protected pickView(view: AgendaView): void {
+    this.navigate({ vista: view === 'week' ? 'semana' : null });
   }
 
   protected goToToday(): void {

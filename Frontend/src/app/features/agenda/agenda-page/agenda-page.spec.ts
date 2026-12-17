@@ -6,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { Role } from '../../../core/auth/auth.models';
 import { fakeSession, storeSession } from '../../../core/auth/auth.testing';
-import { addDays, clinicToday } from '../../../core/time/clinic-date';
+import { addDays, clinicToday, startOfWeek } from '../../../core/time/clinic-date';
 import { provideNoMaterialAnimations } from '../../../testing/material.testing';
 import { Dentist } from '../../catalogs/dentists/dentist.models';
 import { AgendaItem } from '../agenda.models';
@@ -258,5 +258,137 @@ describe('AgendaPage', () => {
     await settle();
     await respond([item()]);
     expect(rows()).toHaveLength(1);
+  });
+
+  describe('week view', () => {
+    const weekDays = () =>
+      Array.from(element().querySelectorAll('section.week-day'), (section) => ({
+        title: section.querySelector('h3 a')?.textContent?.trim(),
+        times: Array.from(section.querySelectorAll('.time'), (cell) => cell.textContent?.trim()),
+        empty: section.querySelector('.empty-day')?.textContent?.trim(),
+      }));
+    const link = (label: string) =>
+      Array.from(element().querySelectorAll<HTMLAnchorElement>('.week-day-title a')).find(
+        (a) => a.textContent?.trim() === label,
+      )!;
+
+    it('shows the week from Monday to Sunday, by clinic day', async () => {
+      await open('Reception', '/agenda?vista=semana&fecha=2026-12-16');
+
+      const request = agendaRequest();
+      expect(request.request.params.get('from')).toBe('2026-12-14');
+      expect(request.request.params.get('to')).toBe('2026-12-20');
+      request.flush([
+        item({ id: 'a-1' }),
+        // 03:00 UTC on 17 December is 22:00 on 16 December at the clinic.
+        item({ id: 'a-2', startsAt: '2026-12-17T03:00:00Z', endsAt: '2026-12-17T03:30:00Z' }),
+        item({ id: 'a-3', startsAt: '2026-12-20T14:00:00Z', endsAt: '2026-12-20T14:30:00Z' }),
+      ]);
+      await harness.fixture.whenStable();
+
+      expect(element().querySelector('.day-title')?.textContent?.trim()).toBe(
+        'Semana del 14 al 20 de diciembre de 2026',
+      );
+      expect(weekDays()).toEqual([
+        { title: 'lunes, 14 de diciembre', times: [], empty: 'Sin citas' },
+        { title: 'martes, 15 de diciembre', times: [], empty: 'Sin citas' },
+        {
+          title: 'miércoles, 16 de diciembre',
+          times: ['08:00–08:45', '22:00–22:30'],
+          empty: undefined,
+        },
+        { title: 'jueves, 17 de diciembre', times: [], empty: 'Sin citas' },
+        { title: 'viernes, 18 de diciembre', times: [], empty: 'Sin citas' },
+        { title: 'sábado, 19 de diciembre', times: [], empty: 'Sin citas' },
+        { title: 'domingo, 20 de diciembre', times: ['09:00–09:30'], empty: undefined },
+      ]);
+      expect(headers()).toContain('Odontólogo');
+      expect(element().querySelector('.empty')).toBeNull();
+    });
+
+    it('moves a week at a time and keeps the view in the URL', async () => {
+      await open('Reception', '/agenda?vista=semana&fecha=2026-12-16');
+      await respond([]);
+
+      button('Siguiente ›').click();
+      await settle();
+      expect(url()).toBe('/agenda?vista=semana&fecha=2026-12-23');
+      expect(agendaRequest().request.params.get('from')).toBe('2026-12-21');
+
+      button('‹ Anterior').click();
+      await settle();
+      expect(url()).toBe('/agenda?vista=semana&fecha=2026-12-16');
+      await respond([]);
+
+      button('‹ Anterior').click();
+      await settle();
+      expect(url()).toBe('/agenda?vista=semana&fecha=2026-12-09');
+      const request = agendaRequest();
+      expect(request.request.params.get('from')).toBe('2026-12-07');
+      expect(request.request.params.get('to')).toBe('2026-12-13');
+    });
+
+    it("disables 'Hoy' while the week on screen holds today", async () => {
+      const otherDayThisWeek = addDays(startOfWeek(today), today === startOfWeek(today) ? 1 : 0);
+      await open('Reception', `/agenda?vista=semana&fecha=${otherDayThisWeek}`);
+      const request = agendaRequest();
+      expect(request.request.params.get('from')).toBe(startOfWeek(today));
+      request.flush([]);
+      await harness.fixture.whenStable();
+      expect(button('Hoy').disabled).toBe(true);
+      const todayBadges = element().querySelectorAll('.week-day-title .today');
+      expect(todayBadges).toHaveLength(1);
+
+      button('Siguiente ›').click();
+      await settle();
+      await respond([]);
+      expect(button('Hoy').disabled).toBe(false);
+
+      button('Hoy').click();
+      await settle();
+      expect(url()).toBe('/agenda?vista=semana');
+      expect(agendaRequest().request.params.get('from')).toBe(startOfWeek(today));
+    });
+
+    it('switches between day and week keeping the day', async () => {
+      await open('Reception', '/agenda?fecha=2026-12-16');
+      await respond([]);
+
+      button('Semana').click();
+      await settle();
+      expect(url()).toBe('/agenda?fecha=2026-12-16&vista=semana');
+      expect(agendaRequest().request.params.get('to')).toBe('2026-12-20');
+
+      button('Día').click();
+      await settle();
+      expect(url()).toBe('/agenda?fecha=2026-12-16');
+      expect(agendaRequest().request.params.get('to')).toBe('2026-12-16');
+    });
+
+    it('opens the day view from a day of the week', async () => {
+      await open('Reception', '/agenda?vista=semana&fecha=2026-12-16&odontologo=d-2');
+      await respond([]);
+
+      link('martes, 15 de diciembre').click();
+      await settle();
+
+      expect(url()).toBe('/agenda?fecha=2026-12-15&odontologo=d-2');
+      expect(agendaRequest().request.params.get('from')).toBe('2026-12-15');
+    });
+
+    it('shows a dentist only their own week, without the dentist column', async () => {
+      await open('Dentist', '/agenda?vista=semana', 'u-2');
+
+      const request = agendaRequest();
+      expect(request.request.params.get('dentistId')).toBe('d-2');
+      expect(request.request.params.get('from')).toBe(startOfWeek(today));
+      request.flush([
+        item({ startsAt: `${today}T08:00:00-05:00`, endsAt: `${today}T08:30:00-05:00` }),
+      ]);
+      await harness.fixture.whenStable();
+
+      expect(headers()).not.toContain('Odontólogo');
+      expect(rows()).toHaveLength(1);
+    });
   });
 });

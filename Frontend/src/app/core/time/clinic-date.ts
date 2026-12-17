@@ -69,3 +69,50 @@ export function formatDayLong(day: string): string {
     year: 'numeric',
   }).format(new Date(Date.UTC(year, month - 1, date)));
 }
+
+/** The clinic day (`yyyy-MM-dd`) of an instant (ISO with offset). */
+export function clinicDayOf(instant: string, timeZone = environment.clinicTimeZone): string {
+  return clinicToday(new Date(instant), timeZone);
+}
+
+/** The Monday (`yyyy-MM-dd`) of the week, Monday to Sunday, that holds a `yyyy-MM-dd` day. */
+export function startOfWeek(day: string): string {
+  const [year, month, date] = splitDate(day);
+  const weekday = new Date(Date.UTC(year, month - 1, date)).getUTCDay(); // 0 is Sunday.
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+/** A `yyyy-MM-dd` day in words, without the year: "lunes, 14 de diciembre". */
+export function formatDayShort(day: string): string {
+  const [year, month, date] = splitDate(day);
+  return new Intl.DateTimeFormat('es-EC', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(Date.UTC(year, month - 1, date)));
+}
+
+/**
+ * The week that starts on `monday` (`yyyy-MM-dd`) in words: "14 al 20 de diciembre de 2026",
+ * naming the month or the year of the Monday too when the week crosses them.
+ */
+export function formatWeekRange(monday: string): string {
+  const sunday = addDays(monday, 6);
+  const [startYear, startMonth, startDate] = splitDate(monday);
+  const [endYear, endMonth, endDate] = splitDate(sunday);
+  const end = `${endDate} de ${monthName(endMonth)} de ${endYear}`;
+  if (startYear !== endYear) {
+    return `${startDate} de ${monthName(startMonth)} de ${startYear} al ${end}`;
+  }
+  if (startMonth !== endMonth) {
+    return `${startDate} de ${monthName(startMonth)} al ${end}`;
+  }
+  return `${startDate} al ${end}`;
+}
+
+function monthName(month: number): string {
+  return new Intl.DateTimeFormat('es-EC', { timeZone: 'UTC', month: 'long' }).format(
+    new Date(Date.UTC(2000, month - 1, 1)),
+  );
+}
