@@ -87,7 +87,7 @@ Objetivo: interfaz en español para Recepción, Odontólogo y Admin.
 - `[x] 1c-05c` **Catálogos: odontólogos.** Lista; alta con su cuenta de usuario, edición, activar y desactivar solo Admin.
 - `[x] 1c-05d` **Catálogos: horario semanal del odontólogo.** Editor de bloques por día que reemplaza el horario completo.
 - `[x] 1c-06a` **Agenda diaria.** Día de la clínica y odontólogo en la URL, navegación entre días, todos los estados; el odontólogo ve solo su agenda. CA: estados de carga, vacío y error.
-- `[ ] 1c-06b` **Agenda semanal.** Selector Día/Semana y vista de lunes a domingo, reutilizando 06a.
+- `[x] 1c-06b` **Agenda semanal.** Selector Día/Semana y vista de lunes a domingo, reutilizando 06a.
 - `[ ] 1c-07` **Agendar cita:** formulario que muestra disponibilidad y errores de cruce de forma clara.
 - `[ ] 1c-08` **Acciones sobre la cita:** cancelar con motivo, completar, marcar inasistencia.
 - `[ ] 1c-09` **Pulido y accesibilidad básica:** estados vacíos, cargando, errores, teclado.

@@ -343,3 +343,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Fecha y hora sin librerías** (`core/time/clinic-date.ts`): `clinicTime` muestra un instante en la zona de la clínica (`Intl`, 24 horas), `isClinicDay`, `addDays` (aritmética en UTC, sin horario de verano) y `formatDayLong` ("miércoles, 16 de diciembre de 2026", `es-EC`). El selector de fecha es un `input type="date"` nativo, sin el datepicker de Material ni su adaptador de fechas.
 - Fuera de alcance: agendar (1c-07), acciones sobre la cita (1c-08), mostrar la jornada y los bloqueos del día, y refrescar solo.
 **Motivo:** la recepción comparte o recarga la agenda de un día y un odontólogo sin perderla, y el odontólogo abre directo la suya.
+
+### Agenda semanal (1c-06b)
+- **Selector Día/Semana en la URL:** `/agenda?vista=semana&fecha=yyyy-MM-dd&odontologo=<id>`. Sin `vista` es el día, así los enlaces de 06a siguen valiendo. El selector conserva `fecha`: al volver a Día se ve el mismo día que se tenía.
+- **La semana va de lunes a domingo** y es la que contiene `fecha` (`startOfWeek` en `core/time/clinic-date.ts`). Se pide con una sola llamada `GET /api/appointments?from=<lunes>&to=<domingo>`, dentro del máximo de 31 días de la API. "Anterior" y "Siguiente" mueven 7 días; "Hoy" se desactiva mientras la semana visible contiene hoy.
+- **La misma lista de 06a, agrupada por día**, no una cuadrícula de 7 columnas, por las mismas razones (legible en pantallas pequeñas y accesible). Se muestran siempre los 7 días, porque la clínica no tiene días fijos de cierre (depende del horario de cada odontólogo); los vacíos dicen "Sin citas". El encabezado de cada día enlaza a su vista diaria, conservando el odontólogo.
+- **Cada cita va al día de la clínica de su inicio** (`clinicDayOf`, en `America/Guayaquil`), no al día UTC: `2026-12-17T03:00Z` cae el 16.
+- **La tabla se sacó a `features/agenda/agenda-table/`**, un componente de presentación (`items`, `showDentist`, `caption`) que usan las dos vistas.
+- Límite: una cita que empieza antes del lunes y termina ya dentro de la semana (cruzando la medianoche del domingo) la devuelve la API, pero no se muestra, porque su inicio cae fuera de los 7 días. Con los horarios de la clínica no debería ocurrir.
+**Motivo:** la recepción ve de un vistazo la carga de la semana y salta al día que le interesa, sin perder el filtro ni el día al cambiar de vista.
