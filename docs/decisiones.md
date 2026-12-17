@@ -362,3 +362,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Al agendar se muestra "Cita agendada." y se vuelve a la agenda de ese día y odontólogo.
 - Límites: los horarios se ofrecen cada 15 minutos, como los da la API (ver "Límites conocidos" en el traspaso); el formulario no permite escribir una hora libre. Si falla la búsqueda de pacientes, la lista queda vacía sin aviso. No se avisa de cambios sin guardar al salir (candidato para 1c-09).
 **Motivo:** la recepción agenda viendo solo lo que está libre y, si alguien se le adelanta, ve al instante qué queda sin recargar la página.
+
+### Acciones sobre la cita (1c-08)
+- **Un menú (⋮) por cita en la tabla de la agenda**, en las vistas de día y semana, sin página de detalle. `AgendaTable` sigue siendo de presentación: recibe `actionsFor` (qué acciones tiene cada cita) y emite `act`; la página abre los diálogos y llama a la API.
+- **Solo se muestran las acciones posibles**, según `availableActions` (`features/agenda/appointment-actions.ts`), que copia lo que acepta la API: solo una cita Agendada cambia de estado (RN-07); Admin y Recepción cancelan antes del inicio y marcan inasistencia desde el inicio; completan Admin y el odontólogo asignado, desde el inicio (RN-09). Recepción no ve "Completar". Si cambian esas reglas en el backend, hay que cambiarlas ahí.
+- **La hora se toma al abrir el menú**, así una cita que empieza con la página abierta ofrece sus nuevas acciones. Límite: el botón ⋮ se decide al cargar la agenda, así que para un odontólogo una cita que aún no empezaba no muestra el botón hasta que se actualiza la agenda.
+- **Cancelar** abre un diálogo con el motivo (obligatorio, máximo 200 caracteres como `Appointment.CancelReasonMaxLength`, con contador) y muestra los errores ahí. **Completar e inasistencia** piden confirmación (`confirmAction`), porque son estados finales.
+- **Después de cada acción** se muestra un aviso y se recarga la agenda, también si hubo error: así, si otra persona ya cambió la cita (RN-07), se ve su estado actual.
+- **El `VALIDATION` de tiempo se traduce según la acción**, porque el mensaje genérico no ayuda: al cancelar, "La cita ya empezó y no se puede cancelar…"; al completar o marcar inasistencia, "La cita todavía no empieza.". La API no distingue ese caso de otros `VALIDATION`, pero la pantalla no envía datos inválidos.
+**Motivo:** recepción y odontólogos cambian el estado desde la misma agenda donde ven la cita, sin opciones que la API rechazaría.
