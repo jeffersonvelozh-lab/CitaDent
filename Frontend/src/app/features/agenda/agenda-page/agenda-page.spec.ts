@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
@@ -10,7 +11,7 @@ import { addDays, clinicToday, startOfWeek } from '../../../core/time/clinic-dat
 import { provideNoMaterialAnimations } from '../../../testing/material.testing';
 import { Dentist } from '../../catalogs/dentists/dentist.models';
 import { AgendaItem } from '../agenda.models';
-import { AgendaPage } from './agenda-page';
+import { AgendaPage, NOT_STARTED_MESSAGE } from './agenda-page';
 
 const dentist = (overrides: Partial<Dentist>): Dentist => ({
   id: 'd-1',
@@ -91,7 +92,10 @@ describe('AgendaPage', () => {
     );
   const url = () => TestBed.inject(Router).url;
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    TestBed.inject(MatDialog).closeAll();
+    backend.verify();
+  });
 
   it("shows today's agenda of every dentist by default", async () => {
     await open('Reception');
@@ -111,9 +115,11 @@ describe('AgendaPage', () => {
       'Sillón',
       'Odontólogo',
       'Estado',
+      'Acciones',
     ]);
+    // The appointment has already started: Reception can mark a no-show from its menu.
     expect(rows()).toEqual([
-      ['08:00–08:45', 'Ana Pérez', 'Limpieza', 'Sillón 1', 'Valeria Ruiz', 'Agendada'],
+      ['08:00–08:45', 'Ana Pérez', 'Limpieza', 'Sillón 1', 'Valeria Ruiz', 'Agendada', '⋮'],
     ]);
   });
 
@@ -258,6 +264,139 @@ describe('AgendaPage', () => {
     await settle();
     await respond([item()]);
     expect(rows()).toHaveLength(1);
+  });
+
+  describe('actions on an appointment', () => {
+    const hoursFromNow = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+    const upcoming = item({ id: 'a-1', startsAt: hoursFromNow(2), endsAt: hoursFromNow(3) });
+    const started = item({ id: 'a-2', startsAt: hoursFromNow(-1), endsAt: hoursFromNow(-0.5) });
+
+    const menuButtons = () =>
+      Array.from(element().querySelectorAll<HTMLButtonElement>('td.actions button'));
+    const openMenu = async (index = 0) => {
+      menuButtons()[index].click();
+      await settle();
+    };
+    const menuItems = () =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('[mat-menu-item]'), (b) =>
+        b.textContent?.trim(),
+      );
+    const pickMenuItem = async (label: string) => {
+      Array.from(document.querySelectorAll<HTMLButtonElement>('[mat-menu-item]'))
+        .find((b) => b.textContent?.trim() === label)!
+        .click();
+      await settle();
+    };
+    const dialogButton = (label: string) =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('mat-dialog-container button')).find(
+        (b) => b.textContent?.trim() === label,
+      )!;
+    const snackBar = () =>
+      document.querySelector('mat-snack-bar-container')?.textContent?.replace('Cerrar', '').trim();
+    const confirmIn = async (label: string) => {
+      dialogButton(label).click();
+      await settle();
+    };
+
+    it('lets Reception cancel an upcoming appointment with a reason', async () => {
+      await open('Reception');
+      await respond([upcoming, item({ id: 'a-3', status: 'Cancelled', cancelReason: 'Viaje' })]);
+
+      expect(menuButtons()).toHaveLength(1);
+      await openMenu();
+      expect(menuItems()).toEqual(['Cancelar cita']);
+      await pickMenuItem('Cancelar cita');
+
+      const reason = document.querySelector<HTMLTextAreaElement>('mat-dialog-container textarea')!;
+      reason.value = 'El paciente viaja';
+      reason.dispatchEvent(new Event('input'));
+      document.querySelector('mat-dialog-container form')!.dispatchEvent(new Event('submit'));
+      await settle();
+      const call = backend.expectOne('/api/appointments/a-1/cancel');
+      expect(call.request.body).toEqual({ reason: 'El paciente viaja' });
+      call.flush({ ...upcoming, status: 'Cancelled' });
+      await settle();
+
+      expect(snackBar()).toBe('Cita cancelada.');
+      await respond([]);
+    });
+
+    it('lets Admin complete a started appointment after confirming', async () => {
+      await open('Admin');
+      await respond([started]);
+
+      await openMenu();
+      expect(menuItems()).toEqual(['Marcar como completada', 'Marcar inasistencia']);
+      await pickMenuItem('Marcar como completada');
+      expect(document.querySelector('mat-dialog-container')?.textContent).toContain(
+        'La cita de Ana Pérez quedará como completada.',
+      );
+      await confirmIn('Marcar como completada');
+
+      backend.expectOne('/api/appointments/a-2/complete').flush({ ...started });
+      await settle();
+      expect(snackBar()).toBe('Cita completada.');
+      await respond([]);
+    });
+
+    it('does nothing when the confirmation is dismissed', async () => {
+      await open('Reception');
+      await respond([started]);
+
+      await openMenu();
+      await pickMenuItem('Marcar inasistencia');
+      await confirmIn('Cancelar');
+
+      backend.expectNone('/api/appointments/a-2/no-show');
+      backend.expectNone('/api/appointments');
+    });
+
+    it('marks a no-show and reloads', async () => {
+      await open('Reception');
+      await respond([started]);
+
+      await openMenu();
+      expect(menuItems()).toEqual(['Marcar inasistencia']);
+      await pickMenuItem('Marcar inasistencia');
+      await confirmIn('Marcar inasistencia');
+
+      backend.expectOne('/api/appointments/a-2/no-show').flush({ ...started });
+      await settle();
+      expect(snackBar()).toBe('Inasistencia registrada.');
+      await respond([]);
+    });
+
+    it.each([
+      ['RN-07', 409, 'Solo se puede cambiar el estado de una cita agendada.'],
+      ['VALIDATION', 400, NOT_STARTED_MESSAGE],
+    ])('explains %s and reloads the agenda', async (code, status, message) => {
+      await open('Reception');
+      await respond([started]);
+
+      await openMenu();
+      await pickMenuItem('Marcar inasistencia');
+      await confirmIn('Marcar inasistencia');
+      backend
+        .expectOne('/api/appointments/a-2/no-show')
+        .flush({ code }, { status, statusText: 'Error' });
+      await settle();
+
+      expect(snackBar()).toBe(message);
+      await respond([{ ...started, status: 'NoShow' }]);
+      expect(menuButtons()).toHaveLength(0);
+    });
+
+    it('lets a dentist only complete their own started appointment', async () => {
+      await open('Dentist', '/agenda', 'u-2');
+      await respond([
+        { ...started, dentistId: 'd-2' },
+        { ...upcoming, dentistId: 'd-2' },
+      ]);
+
+      expect(menuButtons()).toHaveLength(1);
+      await openMenu();
+      expect(menuItems()).toEqual(['Marcar como completada']);
+    });
   });
 
   describe("'Agendar cita'", () => {

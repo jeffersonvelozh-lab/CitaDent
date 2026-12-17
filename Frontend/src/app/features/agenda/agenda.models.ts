@@ -7,6 +7,9 @@ export const APPOINTMENT_STATUS_LABELS: Readonly<Record<AppointmentStatus, strin
   NoShow: 'Inasistencia',
 };
 
+/** `Appointment.CancelReasonMaxLength` in the domain. */
+export const CANCEL_REASON_MAX_LENGTH = 200;
+
 /**
  * One appointment of `GET /api/appointments`: the slot in UTC, half-open `[startsAt, endsAt)`, with
  * the current names of the patient, dentist, chair and procedure.

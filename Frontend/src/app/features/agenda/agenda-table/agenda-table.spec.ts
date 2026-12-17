@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AgendaItem } from '../agenda.models';
-import { AgendaTable } from './agenda-table';
+import { AppointmentAction } from '../appointment-actions';
+import { AgendaActionEvent, AgendaTable } from './agenda-table';
 
 const item = (overrides: Partial<AgendaItem> = {}): AgendaItem => ({
   id: 'a-1',
@@ -23,8 +24,15 @@ const item = (overrides: Partial<AgendaItem> = {}): AgendaItem => ({
 describe('AgendaTable', () => {
   let fixture: ComponentFixture<AgendaTable>;
 
-  const render = async (items: AgendaItem[], showDentist?: boolean) => {
+  const render = async (
+    items: AgendaItem[],
+    showDentist?: boolean,
+    actionsFor?: (item: AgendaItem) => AppointmentAction[],
+  ) => {
     fixture = TestBed.createComponent(AgendaTable);
+    if (actionsFor) {
+      fixture.componentRef.setInput('actionsFor', actionsFor);
+    }
     fixture.componentRef.setInput('items', items);
     fixture.componentRef.setInput('caption', 'Citas del miércoles, 16 de diciembre');
     if (showDentist !== undefined) {
@@ -85,5 +93,41 @@ describe('AgendaTable', () => {
       ['Cancelada', 'Motivo: Viaje', true],
       ['Inasistencia', undefined, true],
     ]);
+  });
+
+  it('has no actions column without actionsFor', async () => {
+    await render([item()]);
+
+    expect(element().querySelector('td.actions')).toBeNull();
+  });
+
+  it('offers a menu with the actions of each appointment and emits the one picked', async () => {
+    const picked: AgendaActionEvent[] = [];
+    await render(
+      [
+        item({ id: 'a-1' }),
+        item({ id: 'a-2', startsAt: '2026-12-16T14:00:00Z', status: 'Cancelled' }),
+      ],
+      true,
+      (row) => (row.status === 'Scheduled' ? ['complete', 'noShow'] : []),
+    );
+    fixture.componentInstance.act.subscribe((event) => picked.push(event));
+
+    const menuButtons = element().querySelectorAll<HTMLButtonElement>('td.actions button');
+    expect(menuButtons).toHaveLength(1);
+    expect(menuButtons[0].getAttribute('aria-label')).toBe(
+      'Acciones de la cita de Ana Pérez, 08:00–08:45',
+    );
+
+    menuButtons[0].click();
+    await fixture.whenStable();
+    const options = Array.from(document.querySelectorAll<HTMLButtonElement>('[mat-menu-item]'));
+    expect(options.map((o) => o.textContent?.trim())).toEqual([
+      'Marcar como completada',
+      'Marcar inasistencia',
+    ]);
+    options[1].click();
+
+    expect(picked).toEqual([{ item: item({ id: 'a-1' }), action: 'noShow' }]);
   });
 });

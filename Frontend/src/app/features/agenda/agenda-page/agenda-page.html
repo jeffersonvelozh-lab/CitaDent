@@ -107,6 +107,8 @@
             [items]="weekDay.items"
             [showDentist]="showDentist()"
             [caption]="'Citas del ' + weekDay.label"
+            [actionsFor]="actionsFor()"
+            (act)="onAct($event)"
           />
         }
       </section>
@@ -118,6 +120,8 @@
       [items]="list"
       [showDentist]="showDentist()"
       [caption]="'Citas del ' + dayLabel()"
+      [actionsFor]="actionsFor()"
+      (act)="onAct($event)"
     />
   }
 }

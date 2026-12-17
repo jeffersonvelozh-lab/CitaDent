@@ -43,4 +43,23 @@ export class AppointmentsApi {
   schedule(request: ScheduleAppointmentRequest): Observable<Appointment> {
     return this.http.post<Appointment>(this.baseUrl, request);
   }
+
+  /** Only before it starts; a reason is required (RN-08) and frees the time. */
+  cancel(id: string, reason: string): Observable<Appointment> {
+    return this.http.post<Appointment>(`${this.url(id)}/cancel`, { reason });
+  }
+
+  /** Only from its start, by Admin or the assigned dentist (RN-09). */
+  complete(id: string): Observable<Appointment> {
+    return this.http.post<Appointment>(`${this.url(id)}/complete`, null);
+  }
+
+  /** The patient did not come; only from its start. */
+  markNoShow(id: string): Observable<Appointment> {
+    return this.http.post<Appointment>(`${this.url(id)}/no-show`, null);
+  }
+
+  private url(id: string): string {
+    return `${this.baseUrl}/${encodeURIComponent(id)}`;
+  }
 }

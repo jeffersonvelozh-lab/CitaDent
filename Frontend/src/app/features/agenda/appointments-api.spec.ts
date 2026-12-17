@@ -63,4 +63,24 @@ describe('AppointmentsApi', () => {
     expect(call.request.body).toEqual(request);
     call.flush({});
   });
+
+  it('cancels an appointment with a reason', () => {
+    api.cancel('a-1', 'Viaje').subscribe();
+
+    const call = backend.expectOne('/api/appointments/a-1/cancel');
+    expect(call.request.method).toBe('POST');
+    expect(call.request.body).toEqual({ reason: 'Viaje' });
+    call.flush({});
+  });
+
+  it.each([
+    ['complete', '/api/appointments/a-1/complete'],
+    ['markNoShow', '/api/appointments/a-1/no-show'],
+  ] as const)('%s posts to %s', (method, url) => {
+    api[method]('a-1').subscribe();
+
+    const call = backend.expectOne(url);
+    expect(call.request.method).toBe('POST');
+    call.flush({});
+  });
 });

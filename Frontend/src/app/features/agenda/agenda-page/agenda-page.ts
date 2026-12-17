@@ -2,15 +2,18 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   catchError,
   combineLatest,
   EMPTY,
+  filter,
   finalize,
   map,
   Observable,
@@ -23,7 +26,7 @@ import {
 } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { toErrorMessage } from '../../../core/errors/api-error';
+import { errorCodeOf, toErrorMessage } from '../../../core/errors/api-error';
 import {
   addDays,
   clinicDayOf,
@@ -36,9 +39,23 @@ import {
 } from '../../../core/time/clinic-date';
 import { Dentist, dentistFullName } from '../../catalogs/dentists/dentist.models';
 import { DentistsApi } from '../../catalogs/dentists/dentists-api';
-import { AgendaItem } from '../agenda.models';
-import { AgendaTable } from '../agenda-table/agenda-table';
+import { confirmAction } from '../../../shared/confirm-dialog/confirm-dialog';
+import { AgendaItem, Appointment } from '../agenda.models';
+import { AgendaActionEvent, AgendaTable } from '../agenda-table/agenda-table';
+import { AppointmentAction, availableActions } from '../appointment-actions';
 import { AppointmentsApi } from '../appointments-api';
+import { openCancelAppointmentDialog } from '../cancel-appointment-dialog/cancel-appointment-dialog';
+
+const SNACK_BAR_MS = 4000;
+
+/** The API answers VALIDATION when the appointment has not started yet. */
+export const NOT_STARTED_MESSAGE = 'La cita todavía no empieza.';
+
+const DONE_MESSAGES: Readonly<Record<AppointmentAction, string>> = {
+  cancel: 'Cita cancelada.',
+  complete: 'Cita completada.',
+  noShow: 'Inasistencia registrada.',
+};
 
 /** One clinic day (`day`) or the week, Monday to Sunday, that holds it (`week`). */
 export type AgendaView = 'day' | 'week';
@@ -71,6 +88,8 @@ export class AgendaPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly reload$ = new Subject<void>();
 
   protected readonly today = clinicToday();
@@ -110,6 +129,14 @@ export class AgendaPage {
         items: items.filter((item) => clinicDayOf(item.startsAt) === day),
       };
     });
+  });
+  /** What the signed-in user may do to each appointment, worked out with the current time. */
+  protected readonly actionsFor = computed(() => {
+    const viewer = {
+      role: this.auth.session()!.role,
+      dentistId: this.isDentist ? this.dentistId() : null,
+    };
+    return (item: AgendaItem) => availableActions(item, viewer, new Date());
   });
   /** "Agendar cita" starts from the day (if not past) and the dentist on screen. */
   protected readonly scheduleQuery = computed(() => ({
@@ -207,6 +234,60 @@ export class AgendaPage {
 
   protected reload(): void {
     this.reload$.next();
+  }
+
+  /** Runs the action picked in the table; afterwards the agenda is loaded again either way. */
+  protected onAct({ item, action }: AgendaActionEvent): void {
+    if (action === 'cancel') {
+      openCancelAppointmentDialog(this.dialog, item).subscribe((cancelled) => {
+        if (cancelled) {
+          this.notify(DONE_MESSAGES.cancel);
+        }
+        this.reload();
+      });
+      return;
+    }
+
+    const patient = item.patientName;
+    const confirm$ =
+      action === 'complete'
+        ? confirmAction(this.dialog, {
+            title: 'Completar cita',
+            message: `La cita de ${patient} quedará como completada. No se puede deshacer.`,
+            confirmText: 'Marcar como completada',
+          })
+        : confirmAction(this.dialog, {
+            title: 'Registrar inasistencia',
+            message: `Se registrará que ${patient} no asistió a su cita. No se puede deshacer.`,
+            confirmText: 'Marcar inasistencia',
+          });
+    confirm$
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.run(item.id, action)),
+      )
+      .subscribe({
+        next: () => {
+          this.notify(DONE_MESSAGES[action]);
+          this.reload();
+        },
+        error: (error: unknown) => {
+          this.notify(
+            errorCodeOf(error) === 'VALIDATION'
+              ? NOT_STARTED_MESSAGE
+              : toErrorMessage(error, 'appointment'),
+          );
+          this.reload();
+        },
+      });
+  }
+
+  private run(id: string, action: Exclude<AppointmentAction, 'cancel'>): Observable<Appointment> {
+    return action === 'complete' ? this.api.complete(id) : this.api.markNoShow(id);
+  }
+
+  private notify(message: string): void {
+    this.snackBar.open(message, 'Cerrar', { duration: SNACK_BAR_MS });
   }
 
   /** Today is the default, so it is left out of the URL. */

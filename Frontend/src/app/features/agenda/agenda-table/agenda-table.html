@@ -41,7 +41,38 @@
       </td>
     </ng-container>
 
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef scope="col">
+        <span class="visually-hidden">Acciones</span>
+      </th>
+      <td mat-cell *matCellDef="let row" class="actions">
+        @if (row.hasActions) {
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="actionsMenu"
+            [matMenuTriggerData]="{ item: row.source }"
+            [attr.aria-label]="'Acciones de la cita de ' + row.patientName + ', ' + row.time"
+          >
+            <span aria-hidden="true">⋮</span>
+          </button>
+        }
+      </td>
+    </ng-container>
+
     <tr mat-header-row *matHeaderRowDef="columns()"></tr>
     <tr mat-row *matRowDef="let row; columns: columns()" [class.muted]="row.muted"></tr>
   </table>
 </div>
+
+<mat-menu #actionsMenu="matMenu" xPosition="before">
+  <ng-template matMenuContent let-item="item">
+    @for (action of actionsOf(item); track action) {
+      <button mat-menu-item type="button" (click)="pick(item, action)">
+        {{ actionLabels[action] }}
+      </button>
+    } @empty {
+      <button mat-menu-item type="button" disabled>Sin acciones disponibles</button>
+    }
+  </ng-template>
+</mat-menu>
