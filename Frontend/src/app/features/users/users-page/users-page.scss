@@ -10,6 +10,10 @@
   width: 14rem;
 }
 
+.create {
+  margin-left: auto;
+}
+
 .progress {
   height: 4px;
   margin-bottom: var(--space-2);
@@ -76,11 +80,6 @@
     color: var(--color-text-muted);
     background: var(--color-hover);
   }
-}
-
-.note {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
 }
 
 .inactive-row td {

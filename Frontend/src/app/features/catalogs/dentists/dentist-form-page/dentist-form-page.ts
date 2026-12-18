@@ -11,7 +11,7 @@ import { finalize, Observable } from 'rxjs';
 
 import { errorCodeOf, toErrorMessage } from '../../../../core/errors/api-error';
 import { focusFirstInvalid } from '../../../../core/forms/focus-first-invalid';
-import { requiredText } from '../../../../core/forms/validators';
+import { accountEmail, requiredText } from '../../../../core/forms/validators';
 import { HasUnsavedChanges } from '../../../../shared/unsaved-changes/unsaved-changes.guard';
 import {
   Dentist,
@@ -20,7 +20,6 @@ import {
   toRegisterDentistRequest,
   toUpdateDentistRequest,
 } from '../dentist.models';
-import { accountEmail } from '../dentist-validators';
 import { DentistsApi } from '../dentists-api';
 
 const SNACK_BAR_MS = 4000;

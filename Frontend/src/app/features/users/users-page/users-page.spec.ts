@@ -94,9 +94,9 @@ describe('UsersPage', () => {
     ]);
 
     expect(rows()).toEqual([
-      ['María José Pérez Tu cuenta', 'maria.perez@citadent.test', 'Administración', 'Activo', ''],
+      ['María José Pérez Tu cuenta', 'maria.perez@citadent.test', 'Administración', 'Activo', '⋮'],
       ['Lucía Andrade', 'lucia.andrade@citadent.test', 'Recepción', 'Activo', '⋮'],
-      ['Pedro Mora', 'pedro@citadent.test', 'Odontología', 'Activo', 'Se gestiona en Catálogos'],
+      ['Pedro Mora', 'pedro@citadent.test', 'Odontología', 'Activo', '⋮'],
       ['Rosa Vera', 'rosa@citadent.test', 'Recepción', 'Inactivo', '⋮'],
     ]);
   });
@@ -193,23 +193,116 @@ describe('UsersPage', () => {
     ]);
 
     expect((await openMenu('Lucía Andrade')).map((b) => b.textContent?.trim())).toEqual([
+      'Editar datos',
+      'Cambiar contraseña',
       'Cambiar a Administración',
       'Desactivar',
     ]);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle();
     expect((await openMenu('Jorge Salas')).map((b) => b.textContent?.trim())).toEqual([
+      'Editar datos',
+      'Cambiar contraseña',
       'Cambiar a Recepción',
       'Activar',
     ]);
   });
 
-  it('has no actions for dentists or for the own account', async () => {
+  it('offers dentists and the own account only their data and password', async () => {
     await open();
     await respond([self, user({ id: 'u-2', fullName: 'Pedro Mora', role: 'Dentist' })]);
 
-    expect(menuButton('María José Pérez')).toBeNull();
-    expect(menuButton('Pedro Mora')).toBeNull();
+    const labels = async (name: string) => (await openMenu(name)).map((b) => b.textContent?.trim());
+    expect(await labels('María José Pérez')).toEqual(['Editar datos', 'Cambiar contraseña']);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(await labels('Pedro Mora')).toEqual(['Editar datos', 'Cambiar contraseña']);
+  });
+
+  it('creates a user from the dialog and reloads the list', async () => {
+    await open();
+    await respond([self]);
+
+    Array.from(element().querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.trim() === 'Nuevo usuario')!
+      .click();
+    await settle();
+    expect(document.querySelector('mat-dialog-container h2')?.textContent).toContain(
+      'Nuevo usuario',
+    );
+    for (const [name, value] of [
+      ['fullName', 'Lucía Andrade'],
+      ['email', 'lucia.andrade@citadent.test'],
+      ['password', 'una clave larga'],
+    ]) {
+      const input = document.querySelector<HTMLInputElement>(
+        `mat-dialog-container [formcontrolname="${name}"]`,
+      )!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    document.querySelector('mat-dialog-container form')!.dispatchEvent(new Event('submit'));
+    await settle();
+    backend.expectOne((r) => r.method === 'POST' && r.url === '/api/users').flush(user());
+    await settle();
+
+    expect(document.querySelector('mat-snack-bar-container')?.textContent).toContain(
+      'Usuario creado.',
+    );
+    await respond([self, user()]);
+    expect(rows()).toHaveLength(2);
+  });
+
+  it('opens the edit dialog with the user and reloads when it closes', async () => {
+    await open();
+    await respond([user()]);
+
+    await pick('Lucía Andrade', 'Editar datos');
+    expect(document.querySelector('mat-dialog-container h2')?.textContent).toContain(
+      'Editar datos',
+    );
+    expect(
+      document.querySelector<HTMLInputElement>('mat-dialog-container [formcontrolname="email"]')!
+        .value,
+    ).toBe('lucia.andrade@citadent.test');
+    dialogButton('Cancelar').click();
+    await settle();
+
+    expect(document.querySelector('mat-snack-bar-container')).toBeNull();
+    await respond([user()]);
+  });
+
+  it('tells the own account that the session stays open', async () => {
+    await open();
+    await respond([self]);
+
+    await pick('María José Pérez', 'Cambiar contraseña');
+
+    expect(document.querySelector('mat-dialog-container')?.textContent).toContain(
+      'Tu sesión actual sigue abierta',
+    );
+  });
+
+  it('changes a password from the dialog', async () => {
+    await open();
+    await respond([user()]);
+
+    await pick('Lucía Andrade', 'Cambiar contraseña');
+    const input = document.querySelector<HTMLInputElement>(
+      'mat-dialog-container [formcontrolname="password"]',
+    )!;
+    input.value = 'otra clave larga';
+    input.dispatchEvent(new Event('input'));
+    document.querySelector('mat-dialog-container form')!.dispatchEvent(new Event('submit'));
+    await settle();
+    backend
+      .expectOne('/api/users/u-1/password')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+
+    expect(document.querySelector('mat-snack-bar-container')?.textContent).toContain(
+      'Contraseña cambiada.',
+    );
   });
 
   it('changes the role after confirming and reloads', async () => {

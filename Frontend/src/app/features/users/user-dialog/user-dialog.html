@@ -1,0 +1,102 @@
+<h2 mat-dialog-title>{{ isNew ? 'Nuevo usuario' : 'Editar datos' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content>
+    @if (errorMessage(); as message) {
+      <div class="alert" role="alert">{{ message }}</div>
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Nombre completo</mat-label>
+      <input
+        matInput
+        formControlName="fullName"
+        [maxlength]="limits.fullName"
+        autocomplete="off"
+        [required]="!isDentist"
+        cdkFocusInitial
+      />
+      @if (isDentist) {
+        <mat-hint>El nombre de un odontólogo se cambia en su ficha de Catálogos.</mat-hint>
+      }
+      @if (hasError('fullName', 'required')) {
+        <mat-error>Ingresa el nombre completo.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Correo</mat-label>
+      <input
+        matInput
+        type="email"
+        formControlName="email"
+        [maxlength]="limits.email"
+        autocomplete="off"
+        required
+      />
+      @if (isSelf) {
+        <mat-hint
+          >Tu sesión actual sigue abierta; el correo nuevo vale desde el próximo inicio de
+          sesión.</mat-hint
+        >
+      }
+      @if (hasError('email', 'required')) {
+        <mat-error>Ingresa el correo.</mat-error>
+      } @else if (hasError('email', 'email')) {
+        <mat-error>Ingresa un correo válido, por ejemplo nombre@clinica.ec.</mat-error>
+      } @else if (emailServerError(); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+
+    @if (isNew) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Contraseña inicial</mat-label>
+        <input
+          matInput
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="new-password"
+          required
+        />
+        <button
+          mat-button
+          matSuffix
+          type="button"
+          (click)="togglePassword()"
+          [attr.aria-pressed]="showPassword()"
+          aria-label="Mostrar contraseña"
+        >
+          {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+        </button>
+        <mat-hint>Al menos {{ limits.passwordMin }} caracteres.</mat-hint>
+        @if (hasError('password', 'required')) {
+          <mat-error>Ingresa la contraseña.</mat-error>
+        } @else if (hasError('password', 'minlength')) {
+          <mat-error
+            >La contraseña debe tener al menos {{ limits.passwordMin }} caracteres.</mat-error
+          >
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Rol</mat-label>
+        <mat-select formControlName="role">
+          @for (option of roleOptions; track option.role) {
+            <mat-option [value]="option.role">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Las cuentas de odontólogos se crean en Catálogos, con su ficha.</mat-hint>
+      </mat-form-field>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="undefined" [disabled]="saving()">
+      Cancelar
+    </button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </mat-dialog-actions>
+</form>

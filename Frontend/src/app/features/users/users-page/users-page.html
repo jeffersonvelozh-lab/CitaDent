@@ -13,6 +13,7 @@
   <mat-checkbox [checked]="includeInactive()" (change)="setIncludeInactive($event.checked)">
     Incluir inactivos
   </mat-checkbox>
+  <button mat-flat-button type="button" class="create" (click)="create()">Nuevo usuario</button>
 </div>
 
 <div class="progress">
@@ -87,8 +88,6 @@
               >
                 <span aria-hidden="true">⋮</span>
               </button>
-            } @else if (row.noActionsReason === 'dentist') {
-              <span class="note">Se gestiona en Catálogos</span>
             }
           </td>
         </ng-container>
@@ -107,7 +106,7 @@
 <mat-menu #actionsMenu="matMenu" xPosition="before">
   <ng-template matMenuContent let-row="row">
     @for (action of row.actions; track action) {
-      <button mat-menu-item type="button" (click)="pick(row.user, action)">
+      <button mat-menu-item type="button" (click)="pick(row, action)">
         {{ labelOf(action) }}
       </button>
     }

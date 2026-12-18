@@ -28,6 +28,8 @@ import { Role, ROLE_LABELS, ROLES } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { toErrorMessage } from '../../../core/errors/api-error';
 import { confirmAction } from '../../../shared/confirm-dialog/confirm-dialog';
+import { openPasswordDialog } from '../password-dialog/password-dialog';
+import { openUserDialog } from '../user-dialog/user-dialog';
 import { User, UserListFilter } from '../user.models';
 import { UsersApi } from '../users-api';
 
@@ -40,31 +42,30 @@ const ROLE_SLUGS: Readonly<Record<Role, string>> = {
   Dentist: 'odontologia',
 };
 
-type UserAction = 'toReception' | 'toAdmin' | 'deactivate' | 'activate';
+type UserAction = 'edit' | 'password' | 'toReception' | 'toAdmin' | 'deactivate' | 'activate';
 
 const ACTION_LABELS: Readonly<Record<UserAction, string>> = {
+  edit: 'Editar datos',
+  password: 'Cambiar contraseña',
   toReception: 'Cambiar a Recepción',
   toAdmin: 'Cambiar a Administración',
   deactivate: 'Desactivar',
   activate: 'Activar',
 };
 
-/** Why a row has no actions; null when it has them. */
-type NoActionsReason = 'dentist' | 'self' | null;
-
 interface UserRow {
   readonly user: User;
   readonly roleLabel: string;
   readonly isSelf: boolean;
   readonly actions: readonly UserAction[];
-  readonly noActionsReason: NoActionsReason;
 }
 
 /**
- * The user accounts, only for admins (`/usuarios`). Here an admin moves reception and admin accounts
- * between both roles and activates or deactivates them. Dentist accounts are listed but follow their
- * dentist record in Catálogos. The signed-in admin cannot demote or deactivate their own account
- * from here, so they cannot lock themselves out by mistake; the API keeps at least one active admin.
+ * The user accounts, only for admins (`/usuarios`). Here an admin creates reception and admin
+ * accounts, changes the email, name and password of any account, moves reception and admin accounts
+ * between both roles and activates or deactivates them. A dentist's name, role and state follow their
+ * record in Catálogos. The signed-in admin cannot demote or deactivate their own account from here, so
+ * they cannot lock themselves out by mistake; the API keeps at least one active admin.
  */
 @Component({
   selector: 'app-users-page',
@@ -158,9 +159,36 @@ export class UsersPage {
     return ACTION_LABELS[action];
   }
 
-  protected pick(user: User, action: UserAction): void {
+  protected create(): void {
+    this.actionError.set(null);
+    openUserDialog(this.dialog, { user: null })
+      .pipe(filter((saved): saved is User => saved !== undefined))
+      .subscribe(() => {
+        this.snackBar.open('Usuario creado.', 'Cerrar', { duration: SNACK_BAR_MS });
+        this.reload();
+      });
+  }
+
+  protected pick(row: UserRow, action: UserAction): void {
+    const user = row.user;
     this.actionError.set(null);
     switch (action) {
+      case 'edit':
+        // Reloads even without a result: the email may be saved before the name failed.
+        openUserDialog(this.dialog, { user, isSelf: row.isSelf }).subscribe((saved) => {
+          if (saved !== undefined) {
+            this.snackBar.open('Datos guardados.', 'Cerrar', { duration: SNACK_BAR_MS });
+          }
+          this.reload();
+        });
+        return;
+      case 'password':
+        openPasswordDialog(this.dialog, { user, isSelf: row.isSelf })
+          .pipe(filter(Boolean))
+          .subscribe(() =>
+            this.snackBar.open('Contraseña cambiada.', 'Cerrar', { duration: SNACK_BAR_MS }),
+          );
+        return;
       case 'activate':
         this.run(user, this.api.activate(user.id), 'Usuario activado.');
         return;
@@ -201,14 +229,13 @@ export class UsersPage {
 
   private toRow(user: User): UserRow {
     const isSelf = user.id === this.ownId;
-    const noActionsReason: NoActionsReason =
-      user.role === 'Dentist' ? 'dentist' : isSelf ? 'self' : null;
-    const actions: UserAction[] = [];
-    if (noActionsReason === null) {
+    const actions: UserAction[] = ['edit', 'password'];
+    // A dentist's role and state follow their record; the own account is protected from lock-out.
+    if (user.role !== 'Dentist' && !isSelf) {
       actions.push(user.role === 'Admin' ? 'toReception' : 'toAdmin');
       actions.push(user.isActive ? 'deactivate' : 'activate');
     }
-    return { user, roleLabel: ROLE_LABELS[user.role], isSelf, actions, noActionsReason };
+    return { user, roleLabel: ROLE_LABELS[user.role], isSelf, actions };
   }
 
   private confirm(data: Parameters<typeof confirmAction>[1], then: () => void): void {
