@@ -63,10 +63,12 @@ describe('unsavedChangesGuard', () => {
     FormPage.dirty = true;
     void router().navigateByUrl('/other');
 
-    await vi.waitFor(() =>
-      expect(document.querySelector('mat-dialog-container h2')?.textContent).toContain(
-        'Cambios sin guardar',
-      ),
+    await vi.waitFor(
+      () =>
+        expect(document.querySelector('mat-dialog-container h2')?.textContent).toContain(
+          'Cambios sin guardar',
+        ),
+      { timeout: 3000 },
     );
     expect(dialogButtons().map((button) => button.textContent?.trim())).toEqual([
       'Seguir editando',

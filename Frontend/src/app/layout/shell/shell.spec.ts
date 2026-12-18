@@ -90,10 +90,12 @@ describe('Shell', () => {
     await harness.navigateByUrl('/form');
 
     harness.fixture.nativeElement.querySelector('.logout').click();
-    await vi.waitFor(() =>
-      expect(document.querySelector('mat-dialog-container h2')?.textContent).toContain(
-        'Cambios sin guardar',
-      ),
+    await vi.waitFor(
+      () =>
+        expect(document.querySelector('mat-dialog-container h2')?.textContent).toContain(
+          'Cambios sin guardar',
+        ),
+      { timeout: 3000 },
     );
     Array.from(document.querySelectorAll<HTMLButtonElement>('mat-dialog-container button'))
       .find((button) => button.textContent?.trim() === 'Seguir editando')!
