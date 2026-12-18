@@ -1,6 +1,6 @@
 import { FormControl } from '@angular/forms';
 
-import { integer, maxDecimals, requiredText } from './validators';
+import { accountEmail, integer, maxDecimals, requiredText } from './validators';
 
 describe('form validators', () => {
   it('treats blank text as missing', () => {
@@ -28,5 +28,26 @@ describe('form validators', () => {
     [null, null],
   ])('maxDecimals(2) on %s gives %j', (value, errors) => {
     expect(maxDecimals(2)(new FormControl(value))).toEqual(errors);
+  });
+
+  describe('accountEmail', () => {
+    it.each(['valeria@clinica.ec', ' Valeria.Ruiz@sub.clinica.ec ', '', '   '])(
+      'accepts %j',
+      (value) => {
+        expect(accountEmail(new FormControl(value))).toBeNull();
+      },
+    );
+
+    it.each([
+      'valeria',
+      '@clinica.ec',
+      'valeria@clinica',
+      'valeria@.ec',
+      'valeria@clinica.',
+      'va@leria@clinica.ec',
+      'vale ria@clinica.ec',
+    ])('rejects %j like the backend', (value) => {
+      expect(accountEmail(new FormControl(value))).toEqual({ email: true });
+    });
   });
 });
