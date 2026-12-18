@@ -90,7 +90,8 @@ Objetivo: interfaz en español para Recepción, Odontólogo y Admin.
 - `[x] 1c-06b` **Agenda semanal.** Selector Día/Semana y vista de lunes a domingo, reutilizando 06a.
 - `[x] 1c-07` **Agendar cita:** formulario que muestra disponibilidad y errores de cruce de forma clara.
 - `[x] 1c-08` **Acciones sobre la cita:** cancelar con motivo, completar, marcar inasistencia.
-- `[ ] 1c-09` **Pulido y accesibilidad básica:** estados vacíos, cargando, errores, teclado.
+- `[x] 1c-09a` **Pulido: cambios sin guardar y foco.** Aviso al salir de un formulario con cambios sin guardar (también al cerrar sesión) y foco en el título de cada página nueva. CA: salir de un formulario editado pide confirmación; guardar no la pide.
+- `[ ] 1c-09b` **Pulido y accesibilidad básica:** errores del horario anunciados al lector de pantalla, aviso si falla la búsqueda de pacientes al agendar y revisión de estados vacíos, cargando, errores y teclado en todas las pantallas.
 - `[ ] 1c-10` **Cierre de fase:** prueba de humo de extremo a extremo, capturas para el README, etiqueta `fase-1c`.
 
 **Hito: MVP.** Cuando 1c esté cerrada, desplegar en hosting gratuito (tarea de despliegue: Dockerfile de API, variables de entorno, base gestionada, CI/CD).
