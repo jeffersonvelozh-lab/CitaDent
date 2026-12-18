@@ -10,8 +10,8 @@ Proyecto de portafolio. Los datos de pacientes que se usen en la demo son fictic
 | --- | --- |
 | Backend | .NET 10, C#, arquitectura hexagonal (Domain, Application, Infrastructure, WebApiRest) |
 | Base de datos | PostgreSQL 17 con EF Core (Npgsql) |
-| Frontend | Angular, TypeScript |
-| Pruebas | xUnit |
+| Frontend | Angular 21 (componentes standalone, signals), Angular Material, TypeScript |
+| Pruebas | xUnit (backend), Vitest (frontend) y Playwright (de extremo a extremo) |
 | Infraestructura local | Docker Compose |
 
 ## Estructura
@@ -36,6 +36,7 @@ CitaDent/
 - SDK de .NET 10
 - Docker Desktop
 - Herramienta `dotnet-ef`: `dotnet tool install --global dotnet-ef --version "10.0.*"`
+- Node.js 24 con npm, para el frontend
 
 ## Cómo correr el backend
 
@@ -80,6 +81,37 @@ En Development, Swagger UI queda en `http://localhost:5080/swagger`. Para probar
 
 La cadena de conexión de desarrollo está en `Backend/WebApiRest/appsettings.Development.json` (clave `ConnectionStrings:Default`). En otros entornos se sobreescribe con la variable `ConnectionStrings__Default`.
 
+## Cómo correr el frontend
+
+Con la API corriendo en el puerto 5080, desde `Frontend/`:
+
+```powershell
+npm install
+npm start
+```
+
+La aplicación queda en `http://localhost:4200`; `ng serve` envía `/api` a la API local (`proxy.conf.json`). Entra con el Admin de `Seed:Admin` o con una cuenta de demostración (por ejemplo, `recepcion.demo@citadent.test`). Todos los roles ven la agenda, los pacientes y los catálogos; cada pantalla muestra solo las acciones que su rol puede hacer (por ejemplo, Recepción agenda y cancela citas, y solo el Admin edita los catálogos). Usuarios es solo para el Admin.
+
+## Capturas
+
+Agenda del día, con una cita cancelada y su motivo:
+
+![Agenda del día](docs/capturas/agenda-dia.png)
+
+Agendar una cita: horarios libres del odontólogo para el procedimiento, sillón y resumen antes de confirmar:
+
+![Agendar cita](docs/capturas/agendar-cita.png)
+
+Ficha de un paciente:
+
+![Ficha de paciente](docs/capturas/paciente.png)
+
+Usuarios (solo Admin):
+
+![Usuarios](docs/capturas/usuarios.png)
+
+Más: [inicio de sesión](docs/capturas/login.png), [agenda de la semana](docs/capturas/agenda-semana.png) y [horario semanal de un odontólogo](docs/capturas/horario-odontologo.png). Todos los datos son ficticios; las capturas se regeneran con `npm run capturas` (ver Pruebas).
+
 ## API
 
 Todos los endpoints piden un token JWT salvo el login y `/health`. Hay tres roles:
@@ -100,14 +132,32 @@ cd Backend
 dotnet test
 ```
 
-Cada clase de pruebas de integración crea su propia base temporal y la borra al terminar. La CI (GitHub Actions) compila en Release y corre todas las pruebas en cada PR.
+Cada clase de pruebas de integración crea su propia base temporal y la borra al terminar.
+
+Frontend, desde `Frontend/`:
+
+```powershell
+npx ng test --watch=false   # pruebas unitarias (Vitest)
+```
+
+Prueba de humo de extremo a extremo (Playwright), desde `Frontend/` y con Docker levantado:
+
+```powershell
+npx playwright install chromium   # una sola vez
+npm run e2e        # Recepción registra un paciente, agenda y cancela una cita; Admin abre Catálogos y Usuarios
+npm run capturas   # regenera las imágenes de docs/capturas/
+```
+
+Corre contra una base aparte, `citadent_e2e`, que se borra y se vuelve a crear con los datos de demostración en cada corrida; la base de desarrollo no se toca. Levanta la API en el puerto 5081 y la aplicación en el 4201, así que no choca con lo que tengas corriendo en el 5080 y el 4200. Necesita `dotnet-ef`.
+
+La CI (GitHub Actions) corre en cada PR: compila el backend en Release y corre sus pruebas, y corre las pruebas unitarias y el build del frontend. La prueba de humo no está en la CI.
 
 ## Estado
 
 - [x] Fase 0: estructura, PostgreSQL con Docker, base del dominio, conexión de punta a punta
 - [x] Fase 1a: dominio de agenda, pacientes y catálogo, con PostgreSQL y restricciones contra cruces
 - [x] Fase 1b: API REST con JWT y roles, agenda, disponibilidad, Swagger y datos de demostración
-- [ ] Fase 1c: pantallas Angular
+- [x] Fase 1c: pantallas Angular (agenda, agendar y acciones sobre la cita, pacientes, catálogos, horario de odontólogos y usuarios)
 - [ ] Fase 1d: historia clínica y odontograma
 - [ ] Fase 2: planes de tratamiento, abonos, adjuntos y recordatorios
 

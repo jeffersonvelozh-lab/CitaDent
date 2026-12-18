@@ -1,7 +1,7 @@
 # CitaDent: documento de traspaso
 
-> Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent desde la Fase 1c".
-> Última actualización: 2026-12-15, fin de la Fase 1b.
+> Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent después de la Fase 1c".
+> Última actualización: 2026-12-18, fin de la Fase 1c.
 
 ## Qué es
 Aplicación web para un consultorio odontológico. Proyecto de portafolio (reinicio de MediCita). Autor: Jefferson (Ecuador; stack .NET/C#, Angular, SQL Server, TypeScript; aprendiendo Java).
@@ -24,6 +24,13 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 - `dotnet ef` se ejecuta desde `Backend/` con `--project Infrastructure --startup-project WebApiRest`.
 - Documentación de la API (solo en Development): Swagger UI en `/swagger` y el documento en `/openapi/v1.json`. Para probar endpoints protegidos: `POST /api/auth/login`, copiar el `accessToken` y pegarlo en **Authorize** (sin escribir `Bearer`).
 - `dotnet test`: 1191 pruebas (219 de dominio, 336 de Application, 139 de Infrastructure y 497 de la API en `Tests/WebApiRest.Tests`; las de Infrastructure y API necesitan la base del compose y crean una base temporal por clase de pruebas).
+
+## Frontend
+- Angular 21 en `Frontend/`: componentes standalone, signals, sin zone.js, Angular Material (M3). Desde `Frontend/`: `npm install` y `npm start` (`http://localhost:4200`, con `proxy.conf.json` hacia la API en el 5080).
+- Estructura de `src/app/`: `core/` (sesión y guards, interceptor, errores en español en `errors/error-messages.ts`, formularios, fechas de la clínica), `shared/` (diálogo de confirmación, guard de cambios sin guardar), `layout/shell` (menú por rol, foco al cambiar de página) y `features/` (`agenda`, `patients`, `catalogs` con procedimientos, sillones y odontólogos con su horario, `users` y `auth`).
+- La sesión vive en `sessionStorage`; el interceptor pone el token y, ante un 401, cierra la sesión y lleva al login. Los textos de la interfaz están en español y los códigos de error de la API se traducen en un solo diccionario.
+- Pruebas: `npx ng test --watch=false` (Vitest con jsdom; 485 pruebas) y `npx ng build`. La CI corre las dos.
+- Prueba de humo (Playwright): `npx playwright install chromium` una vez y `npm run e2e`, con Docker levantado. Usa la base `citadent_e2e`, que se recrea en cada corrida con los datos de demostración (API en el 5081 y aplicación en el 4201); la base de desarrollo no se toca. `npm run capturas` regenera `docs/capturas/`. No corre en la CI.
 
 ## Estructura (Backend)
 - `Domain/`: Common (Entity, DomainException, TimeRange, Guard), Procedures, Patients (EcuadorianId), Scheduling (Dentist, WorkingHours, Chair, ScheduleBlock), Appointments (Appointment, AppointmentStatus, SchedulingContext).
@@ -53,17 +60,15 @@ Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_ap
 ## Hoja de ruta
 - Fase 0 (cimientos): hecha.
 - Fase 1a (dominio + BD): hecha.
-- **Fase 1b (API + JWT con roles Reception/Dentist/Admin): hecha.** Resumen y deudas en la entrada "Cierre de la Fase 1b" de `docs/decisiones.md`.
-- Fase 1c (pantallas Angular): siguiente. Luego 1d (clínico/odontograma).
+- Fase 1b (API + JWT con roles Reception/Dentist/Admin): hecha. Resumen y deudas en la entrada "Cierre de la Fase 1b" de `docs/decisiones.md`.
+- **Fase 1c (pantallas Angular): hecha.** Resumen y deudas en la entrada "Cierre de la Fase 1c" de `docs/decisiones.md`.
+- Siguiente: el hito MVP (despliegue en hosting gratuito) y la Fase 1d (clínico/odontograma); el orden lo decide Jefferson.
 - Fase 2: planes de tratamiento, pagos, adjuntos, recordatorios.
 
-## Siguiente paso: Fase 1c
-Tareas 1c-01 a 1c-10 en `docs/plan-de-trabajo.md`. Lo que el frontend necesita saber de la API:
-1. Login con `POST /api/auth/login`; el token va en `Authorization: Bearer <token>` y el rol viene en la respuesta (`Admin`, `Reception` o `Dentist`).
-2. Los errores llegan como `ProblemDetails` con la extensión `code` (`RN-xx`, `VALIDATION`, `NOT-FOUND`, `DUPLICATE`, `LAST-ADMIN`); el frontend los traduce a español (1c-03).
-3. Los enums viajan como texto y los instantes con desfase (`-05:00` o `Z`); los días de la agenda, como `yyyy-MM-dd`.
-4. Swagger UI (`/swagger`, en Development) muestra todos los endpoints y permite probarlos con el token.
-5. Primera tarea de limpieza pendiente: borrar `WeatherForecastController` y `WeatherForecast.cs`, de la plantilla.
+## Siguiente paso
+1. **Hito MVP (despliegue)**, según `docs/plan-de-trabajo.md`: Dockerfile de la API, variables de entorno, base gestionada y CI/CD. Ahí conviene llevar la prueba de humo a la CI (necesita API, base y datos de demostración levantados).
+2. **Fase 1d** (tareas 1d-01 a 1d-07): historia clínica, odontograma (FDI) y notas de la consulta; reglas RN-13 a RN-15.
+3. Primera limpieza pendiente: borrar `WeatherForecastController` y `WeatherForecast.cs`, de la plantilla.
 
 ## Límites conocidos
 - La regla de "al menos un Admin activo" se revisa en Application sin bloqueo: si dos Admins se desactivan o degradan uno al otro al mismo tiempo, podría no quedar ninguno. La siembra del Admin inicial no lo arregla, porque solo actúa si no existe ningún Admin (ni siquiera inactivo); habría que reactivarlo directamente en la base.
@@ -79,6 +84,9 @@ Tareas 1c-01 a 1c-10 en `docs/plan-de-trabajo.md`. Lo que el frontend necesita s
 - La disponibilidad solo ofrece inicios cada 15 minutos desde el inicio de cada tramo, así que pueden quedar huecos: tras una cita de 08:00 a 08:20, el siguiente inicio ofrecido es 08:30, aunque agendar acepta las 08:20. Tampoco reserva nada: otra persona puede ocupar el horario antes de agendar (RN-02 o RN-03).
 - La agenda muestra los nombres actuales de paciente, odontólogo, sillón y procedimiento, no los que tenían al agendar.
 - Testcontainers no se usa (base temporal sobre el compose).
+- Frontend: la sesión vive en `sessionStorage`, así que abrir otra pestaña pide iniciar sesión otra vez. Recargar o cerrar la pestaña con un formulario a medias no avisa (el aviso de cambios sin guardar cubre solo la navegación dentro de la aplicación).
+- Frontend: `ng test` a veces falla entero con "Vitest failed to find the runner" antes de correr una sola prueba; la corrida siguiente pasa. Parece del entorno local; si aparece en la CI, revisarlo en una tarea propia.
+- La prueba de humo de Playwright y las capturas solo corren en local (Docker y `dotnet-ef`); no están en la CI.
 - La búsqueda de pacientes distingue tildes ("perez" no encuentra "Pérez") y no tiene índice de texto: ignorar tildes requiere `unaccent` y acelerarla `pg_trgm`, ambas con migración.
 
 ## Cómo trabajamos
