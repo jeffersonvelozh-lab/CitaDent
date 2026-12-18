@@ -1,0 +1,115 @@
+<h1>Usuarios</h1>
+
+<div class="toolbar">
+  <mat-form-field class="role-filter" subscriptSizing="dynamic">
+    <mat-label>Rol</mat-label>
+    <mat-select [value]="role()" (selectionChange)="setRole($event.value)">
+      <mat-option [value]="null">Todos los roles</mat-option>
+      @for (option of roleOptions; track option.role) {
+        <mat-option [value]="option.role">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-checkbox [checked]="includeInactive()" (change)="setIncludeInactive($event.checked)">
+    Incluir inactivos
+  </mat-checkbox>
+</div>
+
+<div class="progress">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando usuarios" />
+  }
+</div>
+
+@if (actionError(); as message) {
+  <div class="alert" role="alert">
+    <p>{{ message }}</p>
+  </div>
+}
+
+@if (loadError(); as message) {
+  <div class="alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="reload()">Reintentar</button>
+  </div>
+} @else if (users(); as list) {
+  @if (list.length === 0) {
+    <p class="empty">{{ emptyMessage() }}</p>
+  } @else {
+    <div class="table-wrapper">
+      <table mat-table [dataSource]="rows()">
+        <caption class="visually-hidden">
+          Usuarios
+        </caption>
+
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef scope="col">Nombre</th>
+          <td mat-cell *matCellDef="let row">
+            {{ row.user.fullName }}
+            @if (row.isSelf) {
+              <span class="self">Tu cuenta</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef scope="col">Correo</th>
+          <td mat-cell *matCellDef="let row">{{ row.user.email }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="role">
+          <th mat-header-cell *matHeaderCellDef scope="col">Rol</th>
+          <td mat-cell *matCellDef="let row">{{ row.roleLabel }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef scope="col">Estado</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="status" [class.inactive]="!row.user.isActive">
+              {{ row.user.isActive ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef scope="col">
+            <span class="visually-hidden">Acciones</span>
+          </th>
+          <td mat-cell *matCellDef="let row" class="actions">
+            @if (row.actions.length > 0) {
+              <button
+                mat-icon-button
+                type="button"
+                [matMenuTriggerFor]="actionsMenu"
+                [matMenuTriggerData]="{ row: row }"
+                [disabled]="busyId() === row.user.id"
+                [attr.aria-label]="'Acciones de ' + row.user.fullName"
+              >
+                <span aria-hidden="true">⋮</span>
+              </button>
+            } @else if (row.noActionsReason === 'dentist') {
+              <span class="note">Se gestiona en Catálogos</span>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: columns"
+          [class.inactive-row]="!row.user.isActive"
+        ></tr>
+      </table>
+    </div>
+  }
+}
+
+<mat-menu #actionsMenu="matMenu" xPosition="before">
+  <ng-template matMenuContent let-row="row">
+    @for (action of row.actions; track action) {
+      <button mat-menu-item type="button" (click)="pick(row.user, action)">
+        {{ labelOf(action) }}
+      </button>
+    }
+  </ng-template>
+</mat-menu>
