@@ -1,6 +1,17 @@
 @WebApiRest_HostAddress = http://localhost:5080
 
-GET {{WebApiRest_HostAddress}}/weatherforecast/
+# Use the initial Admin from your user-secrets (Seed:Admin:Email / Seed:Admin:Password).
+# Never commit a real password here.
+@email = admin@citadent.local
+@password = change-me
+
+POST {{WebApiRest_HostAddress}}/api/auth/login
+Content-Type: application/json
 Accept: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
 
 ###
