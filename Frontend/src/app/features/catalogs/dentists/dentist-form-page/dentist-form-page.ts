@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,6 +10,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, Observable } from 'rxjs';
 
 import { errorCodeOf, toErrorMessage } from '../../../../core/errors/api-error';
+import { focusFirstInvalid } from '../../../../core/forms/focus-first-invalid';
 import { requiredText } from '../../../../core/forms/validators';
 import { HasUnsavedChanges } from '../../../../shared/unsaved-changes/unsaved-changes.guard';
 import {
@@ -48,6 +49,8 @@ export class DentistFormPage implements HasUnsavedChanges {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   protected readonly listUrl = LIST_URL;
   protected readonly limits = DENTIST_LIMITS;
@@ -105,6 +108,7 @@ export class DentistFormPage implements HasUnsavedChanges {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.errorMessage.set('Revisa los campos marcados.');
+      focusFirstInvalid(this.host, this.injector);
       return;
     }
 

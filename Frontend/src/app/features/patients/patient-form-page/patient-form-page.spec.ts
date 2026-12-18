@@ -345,4 +345,13 @@ describe('PatientFormPage', () => {
 
     expect(page.hasUnsavedChanges()).toBe(false);
   });
+  it('moves the focus to the first field with an error when the form is rejected', async () => {
+    await open('/pacientes/nuevo');
+    await type('documentNumber', '1710034065');
+
+    await submit();
+
+    expect(document.activeElement).toBe(field('firstName'));
+    backend.expectNone('/api/patients');
+  });
 });

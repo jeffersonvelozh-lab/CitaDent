@@ -38,11 +38,27 @@
           <div class="block" [formGroupName]="i">
             <mat-form-field appearance="outline">
               <mat-label>Desde</mat-label>
-              <input matInput type="time" step="900" formControlName="start" required />
+              <input
+                matInput
+                type="time"
+                step="900"
+                formControlName="start"
+                required
+                [errorStateMatcher]="fieldMatcher"
+                [aria-describedby]="describedBy(weekDay.day, i, weekDay.blocks)"
+              />
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>Hasta</mat-label>
-              <input matInput type="time" step="900" formControlName="end" required />
+              <input
+                matInput
+                type="time"
+                step="900"
+                formControlName="end"
+                required
+                [errorStateMatcher]="fieldMatcher"
+                [aria-describedby]="describedBy(weekDay.day, i, weekDay.blocks)"
+              />
             </mat-form-field>
             <button
               mat-button
@@ -52,17 +68,23 @@
             >
               Quitar
             </button>
-            @if (blockError(block); as message) {
-              <p class="error">{{ message }}</p>
-            }
+            <div class="message" aria-live="polite">
+              @if (blockError(block); as message) {
+                <p class="error" [id]="blockErrorId(weekDay.day, i)">{{ message }}</p>
+              }
+            </div>
           </div>
         } @empty {
           <p class="off">No atiende.</p>
         }
 
-        @if (overlaps(weekDay.blocks)) {
-          <p class="error">Hay bloques que se cruzan este día.</p>
-        }
+        <div aria-live="polite">
+          @if (overlaps(weekDay.blocks)) {
+            <p class="error" [id]="overlapErrorId(weekDay.day)">
+              Hay bloques que se cruzan este día.
+            </p>
+          }
+        </div>
 
         <div>
           <button

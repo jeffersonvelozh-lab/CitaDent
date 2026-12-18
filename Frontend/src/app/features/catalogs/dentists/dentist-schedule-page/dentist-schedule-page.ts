@@ -1,7 +1,8 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -11,6 +12,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { filter, finalize, Observable, of } from 'rxjs';
 
 import { toErrorMessage } from '../../../../core/errors/api-error';
+import { focusFirstInvalid } from '../../../../core/forms/focus-first-invalid';
 import { confirmAction } from '../../../../shared/confirm-dialog/confirm-dialog';
 import { HasUnsavedChanges } from '../../../../shared/unsaved-changes/unsaved-changes.guard';
 import { DayOfWeek, Dentist, dentistFullName, WorkingHoursRequest } from '../dentist.models';
@@ -30,6 +32,9 @@ const LIST_URL = '/catalogos/odontologos';
 type BlockGroup = FormGroup<{ start: FormControl<string>; end: FormControl<string> }>;
 type ScheduleForm = FormGroup<Record<DayOfWeek, FormArray<BlockGroup>>>;
 
+const blockErrorId = (day: DayOfWeek, index: number) => `schedule-${day}-${index}-error`;
+const overlapErrorId = (day: DayOfWeek) => `schedule-${day}-overlap-error`;
+
 function blockGroup(value: BlockValue = { start: '', end: '' }): BlockGroup {
   return new FormGroup(
     {
@@ -39,6 +44,23 @@ function blockGroup(value: BlockValue = { start: '', end: '' }): BlockGroup {
     { validators: endAfterStart },
   );
 }
+
+/**
+ * A time field shows an error, and gets `aria-invalid`, when its own value is missing or when
+ * the error belongs to its block (end before start) or to its day (overlapping blocks): the
+ * messages under them are about both fields.
+ */
+const blockFieldMatcher: ErrorStateMatcher = {
+  isErrorState: (control) => {
+    const block = control?.parent;
+    const day = block?.parent;
+    return (
+      (!!control?.invalid && control.touched) ||
+      (!!block?.hasError('endBeforeStart') && block.touched) ||
+      (!!day?.hasError('overlap') && day.touched)
+    );
+  },
+};
 
 /**
  * Edits a dentist's weekly schedule (`/catalogos/odontologos/:id/horario`): blocks per day in the
@@ -63,9 +85,12 @@ export class DentistSchedulePage implements HasUnsavedChanges {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly dentistId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
   protected readonly listUrl = LIST_URL;
+  protected readonly fieldMatcher = blockFieldMatcher;
   protected readonly editUrl = `${LIST_URL}/${this.dentistId}`;
   protected readonly form: ScheduleForm = new FormGroup(
     Object.fromEntries(
@@ -119,6 +144,7 @@ export class DentistSchedulePage implements HasUnsavedChanges {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.errorMessage.set('Revisa los bloques marcados.');
+      focusFirstInvalid(this.host, this.injector);
       return;
     }
 
@@ -153,6 +179,21 @@ export class DentistSchedulePage implements HasUnsavedChanges {
   protected overlaps(blocks: FormArray<BlockGroup>): boolean {
     return blocks.touched && blocks.hasError('overlap');
   }
+
+  /** Links both time fields of a block to the messages shown under the block and the day. */
+  protected describedBy(day: DayOfWeek, index: number, blocks: FormArray<BlockGroup>): string {
+    const ids: string[] = [];
+    if (this.blockError(blocks.at(index)) !== null) {
+      ids.push(blockErrorId(day, index));
+    }
+    if (this.overlaps(blocks)) {
+      ids.push(overlapErrorId(day));
+    }
+    return ids.join(' ');
+  }
+
+  protected readonly blockErrorId = blockErrorId;
+  protected readonly overlapErrorId = overlapErrorId;
 
   private fill(dentist: Dentist): void {
     this.dentist.set(dentist);

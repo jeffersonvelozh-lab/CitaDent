@@ -247,4 +247,12 @@ describe('DentistFormPage', () => {
 
     expect(page.hasUnsavedChanges()).toBe(false);
   });
+  it('moves the focus to the first field with an error when the form is rejected', async () => {
+    await open('/catalogos/odontologos/nuevo');
+
+    await submit();
+
+    expect(document.activeElement).toBe(field('email'));
+    backend.expectNone('/api/dentists');
+  });
 });

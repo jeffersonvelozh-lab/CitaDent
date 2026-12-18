@@ -1,4 +1,12 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,6 +21,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { filter, finalize, Observable, startWith } from 'rxjs';
 
 import { errorCodeOf, toErrorMessage } from '../../../core/errors/api-error';
+import { focusFirstInvalid } from '../../../core/forms/focus-first-invalid';
 import { requiredText } from '../../../core/forms/validators';
 import { ageOn, clinicToday } from '../../../core/time/clinic-date';
 import { confirmAction } from '../../../shared/confirm-dialog/confirm-dialog';
@@ -55,6 +64,8 @@ export class PatientFormPage implements HasUnsavedChanges {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   protected readonly today = clinicToday();
 
   protected readonly patientId = inject(ActivatedRoute).snapshot.paramMap.get('id');
@@ -141,6 +152,7 @@ export class PatientFormPage implements HasUnsavedChanges {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.errorMessage.set('Revisa los campos marcados.');
+      focusFirstInvalid(this.host, this.injector);
       return;
     }
 

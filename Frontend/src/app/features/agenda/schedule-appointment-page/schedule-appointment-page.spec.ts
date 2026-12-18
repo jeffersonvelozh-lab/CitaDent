@@ -326,4 +326,60 @@ describe('ScheduleAppointmentPage', () => {
 
     expect(page.hasUnsavedChanges()).toBe(false);
   });
+  describe('patient search', () => {
+    const patientInput = () => field('Buscar por nombre o documento').querySelector('input')!;
+    const search = async (term: string) => {
+      const input = patientInput();
+      input.focus();
+      input.dispatchEvent(new Event('focusin'));
+      input.value = term;
+      input.dispatchEvent(new Event('input'));
+      await settle(PATIENT_SEARCH_DEBOUNCE_MS + 50);
+      return backend.expectOne((r) => r.url === '/api/patients');
+    };
+    const hint = () =>
+      field('Buscar por nombre o documento').querySelector('mat-hint')?.textContent?.trim();
+    const options = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('mat-option'), (o) => ({
+        text: o.textContent?.trim(),
+        disabled: o.getAttribute('aria-disabled') === 'true',
+      }));
+
+    it('says when nobody matches', async () => {
+      await open();
+
+      (await search('zzz')).flush({ items: [], page: 1, pageSize: 10, totalCount: 0 });
+      await settle();
+
+      expect(options()).toEqual([
+        { text: 'No hay pacientes activos que coincidan.', disabled: true },
+      ]);
+    });
+
+    it('says when the search fails, and searching the same term again retries it', async () => {
+      await open();
+
+      (await search('ana')).flush(null, { status: 0, statusText: 'Network error' });
+      await settle();
+      expect(hint()).toContain('No se pudo buscar pacientes.');
+      expect(options()).toEqual([]);
+
+      // The same term (spaces are trimmed) is searched again.
+      (await search('ana ')).flush({ items: [patient], page: 1, pageSize: 10, totalCount: 1 });
+      await settle();
+      expect(hint()).toBe('Escribe al menos 2 letras y elige un paciente de la lista.');
+      expect(options().map((o) => o.text)).toEqual([expect.stringContaining('Ana Pérez')]);
+    });
+  });
+
+  it('moves the focus to the first field with an error when booking is rejected', async () => {
+    await open();
+
+    button('Agendar').click();
+    await settle();
+
+    expect(document.activeElement).toBe(
+      field('Buscar por nombre o documento').querySelector('input'),
+    );
+  });
 });

@@ -1,4 +1,12 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -27,6 +35,7 @@ import {
   forkJoin,
   map,
   merge,
+  Observable,
   of,
   startWith,
   Subject,
@@ -35,6 +44,7 @@ import {
 } from 'rxjs';
 
 import { errorCodeOf, toErrorMessage } from '../../../core/errors/api-error';
+import { focusFirstInvalid } from '../../../core/forms/focus-first-invalid';
 import {
   addDays,
   clinicTime,
@@ -56,6 +66,13 @@ export const PATIENT_SEARCH_DEBOUNCE_MS = 300;
 const PATIENT_SEARCH_MIN_LENGTH = 2;
 const PATIENT_SEARCH_PAGE_SIZE = 10;
 const SNACK_BAR_MS = 4000;
+
+interface PatientSearch {
+  readonly patients: readonly Patient[];
+  /** False when the term is too short to search. */
+  readonly searched: boolean;
+  readonly failed: boolean;
+}
 
 /** Someone else took the time, or it went by, between asking for it and booking it. */
 const SLOT_TAKEN_CODES: readonly string[] = ['RN-02', 'RN-03', 'RN-05', 'RN-06'];
@@ -92,6 +109,8 @@ export class ScheduleAppointmentPage implements HasUnsavedChanges {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly reloadSlots$ = new Subject<void>();
   private readonly reloadCatalogs$ = new Subject<void>();
 
@@ -121,6 +140,9 @@ export class ScheduleAppointmentPage implements HasUnsavedChanges {
   protected readonly catalogsError = signal<string | null>(null);
 
   protected readonly patientOptions = signal<readonly Patient[]>([]);
+  /** The last search found nobody (and did not fail): the list says so instead of staying shut. */
+  protected readonly patientSearchEmpty = signal(false);
+  protected readonly patientSearchFailed = signal(false);
 
   protected readonly slots = signal<AvailableSlot[] | null>(null);
   protected readonly slotsLoading = signal(false);
@@ -238,6 +260,7 @@ export class ScheduleAppointmentPage implements HasUnsavedChanges {
     if (this.form.invalid || typeof patient !== 'object') {
       this.form.markAllAsTouched();
       this.errorMessage.set('Revisa los campos marcados.');
+      focusFirstInvalid(this.host, this.injector);
       return;
     }
     if (slot === null || chairId === null) {
@@ -313,21 +336,25 @@ export class ScheduleAppointmentPage implements HasUnsavedChanges {
       .pipe(
         filter((value): value is string => typeof value === 'string'),
         map((value) => value.trim()),
+        // No distinctUntilChanged: after a failed search, typing the same term again retries it.
         debounceTime(PATIENT_SEARCH_DEBOUNCE_MS),
-        distinctUntilChanged(),
-        switchMap((term) =>
+        switchMap((term): Observable<PatientSearch> =>
           term.length < PATIENT_SEARCH_MIN_LENGTH
-            ? of<readonly Patient[]>([])
+            ? of({ patients: [], searched: false, failed: false })
             : this.patientsApi
                 .search({ term, includeInactive: false, page: 1 }, PATIENT_SEARCH_PAGE_SIZE)
                 .pipe(
-                  map((result) => result.items),
-                  catchError(() => of<readonly Patient[]>([])),
+                  map((result) => ({ patients: result.items, searched: true, failed: false })),
+                  catchError(() => of({ patients: [], searched: true, failed: true })),
                 ),
         ),
         takeUntilDestroyed(),
       )
-      .subscribe((patients) => this.patientOptions.set(patients));
+      .subscribe(({ patients, searched, failed }) => {
+        this.patientOptions.set(patients);
+        this.patientSearchFailed.set(failed);
+        this.patientSearchEmpty.set(searched && !failed && patients.length === 0);
+      });
   }
 
   /** Asks again for the free times when the dentist, the procedure or the day changes. */

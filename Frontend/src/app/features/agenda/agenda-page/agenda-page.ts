@@ -68,6 +68,10 @@ const NO_OWN_DENTIST = Symbol('no own dentist');
  * to Sunday, that holds that day (`&vista=semana`), in every state. Reception and Admin see every
  * dentist or pick one; a dentist sees only their own agenda.
  */
+function countAppointments(total: number): string {
+  return total === 0 ? 'sin citas' : total === 1 ? '1 cita' : `${total} citas`;
+}
+
 @Component({
   selector: 'app-agenda-page',
   imports: [
@@ -129,6 +133,20 @@ export class AgendaPage {
         items: items.filter((item) => clinicDayOf(item.startsAt) === day),
       };
     });
+  });
+  /**
+   * Read by screen readers when the agenda finishes loading, since a new day or week arrives
+   * without moving the focus. Empty while loading or after an error (which has its own alert).
+   */
+  protected readonly status = computed(() => {
+    if (this.loading() || this.loadError() !== null || this.items() === null) {
+      return '';
+    }
+    if (this.view() === 'week') {
+      const total = this.weekDays().reduce((sum, weekDay) => sum + weekDay.items.length, 0);
+      return `Semana del ${this.weekLabel()}: ${countAppointments(total)}.`;
+    }
+    return `${this.dayLabel()}: ${countAppointments(this.items()!.length)}.`;
   });
   /** What the signed-in user may do to each appointment, worked out with the current time. */
   protected readonly actionsFor = computed(() => {

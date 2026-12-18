@@ -34,9 +34,20 @@
               {{ patient.firstName }} {{ patient.lastName }}
               <small class="document">{{ patientDocument(patient) }}</small>
             </mat-option>
+          } @empty {
+            @if (patientSearchEmpty()) {
+              <mat-option disabled>No hay pacientes activos que coincidan.</mat-option>
+            }
           }
         </mat-autocomplete>
-        <mat-hint>Escribe al menos 2 letras y elige un paciente de la lista.</mat-hint>
+        @if (patientSearchFailed()) {
+          <mat-hint class="search-error">
+            No se pudo buscar pacientes. Revisa la conexión y vuelve a escribir para intentarlo de
+            nuevo.
+          </mat-hint>
+        } @else {
+          <mat-hint>Escribe al menos 2 letras y elige un paciente de la lista.</mat-hint>
+        }
         @if (hasError('patient', 'patientNotPicked')) {
           <mat-error>Elige un paciente de la lista.</mat-error>
         }

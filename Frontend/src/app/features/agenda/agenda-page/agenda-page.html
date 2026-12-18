@@ -78,6 +78,7 @@
     <mat-progress-bar mode="indeterminate" aria-label="Cargando agenda" />
   }
 </div>
+<p class="visually-hidden" aria-live="polite">{{ status() }}</p>
 
 @if (loadError(); as message) {
   <div class="alert" role="alert">

@@ -160,3 +160,7 @@ legend {
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+.search-error {
+  color: var(--color-error);
+}

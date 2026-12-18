@@ -561,4 +561,42 @@ describe('AgendaPage', () => {
       expect(rows()).toHaveLength(1);
     });
   });
+  describe('status for screen readers', () => {
+    const status = () =>
+      element().querySelector('[aria-live="polite"].visually-hidden')?.textContent?.trim();
+
+    it('says how many appointments the day has once it loads', async () => {
+      await open('Reception', '/agenda?fecha=2026-12-16');
+      expect(status()).toBe('');
+
+      await respond([item(), item({ id: 'a-2' })]);
+
+      expect(status()).toBe('miércoles, 16 de diciembre de 2026: 2 citas.');
+    });
+
+    it('says when the day has none', async () => {
+      await open('Reception', '/agenda?fecha=2026-12-16');
+
+      await respond([]);
+
+      expect(status()).toBe('miércoles, 16 de diciembre de 2026: sin citas.');
+    });
+
+    it('counts the appointments of the week', async () => {
+      await open('Reception', '/agenda?vista=semana&fecha=2026-12-16');
+
+      await respond([item()]);
+
+      expect(status()).toBe('Semana del 14 al 20 de diciembre de 2026: 1 cita.');
+    });
+
+    it('stays quiet after a load error, which has its own alert', async () => {
+      await open('Reception', '/agenda?fecha=2026-12-16');
+
+      agendaRequest().flush(null, { status: 500, statusText: 'Error' });
+      await harness.fixture.whenStable();
+
+      expect(status()).toBe('');
+    });
+  });
 });

@@ -265,4 +265,52 @@ describe('DentistSchedulePage', () => {
 
     expect(page.hasUnsavedChanges()).toBe(false);
   });
+  describe('errors for screen readers', () => {
+    const inputs = (name: string) =>
+      Array.from(day(name).querySelectorAll<HTMLInputElement>('input[type="time"]'));
+    const describedBy = (input: HTMLInputElement) =>
+      (input.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent?.trim())
+        .filter(Boolean);
+
+    it('marks both fields of a block that ends before it starts and links them to the message', async () => {
+      await open();
+
+      await setTime('Wednesday', 1, '08:30');
+
+      const [start, end] = inputs('Wednesday');
+      expect(start.getAttribute('aria-invalid')).toBe('true');
+      expect(end.getAttribute('aria-invalid')).toBe('true');
+      expect(describedBy(start)).toEqual(['La hora de fin debe ser posterior a la de inicio.']);
+      expect(describedBy(end)).toEqual(['La hora de fin debe ser posterior a la de inicio.']);
+      expect(
+        day('Wednesday').querySelector('.error')!.closest('[aria-live="polite"]'),
+      ).not.toBeNull();
+    });
+
+    it('marks every field of a day with overlapping blocks and links them to the message', async () => {
+      await open();
+
+      await click(dayButton('Monday', 'Agregar bloque')[0]);
+      await setTime('Monday', 4, '11:00');
+      await setTime('Monday', 5, '15:00');
+
+      for (const input of inputs('Monday')) {
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(describedBy(input)).toContain('Hay bloques que se cruzan este día.');
+      }
+      expect(inputs('Wednesday')[0].getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it('moves the focus to the first field with an error when saving is rejected', async () => {
+      await open();
+      await click(dayButton('Tuesday', 'Agregar bloque')[0]);
+
+      await submit();
+
+      expect(document.activeElement).toBe(inputs('Tuesday')[0]);
+      backend.expectNone('/api/dentists/d-1/schedule');
+    });
+  });
 });
