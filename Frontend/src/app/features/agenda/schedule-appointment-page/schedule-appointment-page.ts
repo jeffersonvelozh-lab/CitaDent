@@ -42,6 +42,7 @@ import {
   formatDayLong,
   isClinicDay,
 } from '../../../core/time/clinic-date';
+import { HasUnsavedChanges } from '../../../shared/unsaved-changes/unsaved-changes.guard';
 import { Dentist, dentistFullName } from '../../catalogs/dentists/dentist.models';
 import { DentistsApi } from '../../catalogs/dentists/dentists-api';
 import { Procedure } from '../../catalogs/procedures/procedure.models';
@@ -83,7 +84,7 @@ const patientPicked = (control: AbstractControl): ValidationErrors | null =>
   templateUrl: './schedule-appointment-page.html',
   styleUrl: './schedule-appointment-page.scss',
 })
-export class ScheduleAppointmentPage {
+export class ScheduleAppointmentPage implements HasUnsavedChanges {
   private readonly api = inject(AppointmentsApi);
   private readonly patientsApi = inject(PatientsApi);
   private readonly dentistsApi = inject(DentistsApi);
@@ -222,6 +223,10 @@ export class ScheduleAppointmentPage {
     return field.touched && field.hasError(error);
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
   protected submit(): void {
     if (this.saving()) {
       return;
@@ -249,6 +254,7 @@ export class ScheduleAppointmentPage {
       )
       .subscribe({
         next: () => {
+          this.form.markAsPristine();
           this.snackBar.open('Cita agendada.', 'Cerrar', { duration: SNACK_BAR_MS });
           const day = this.form.controls.day.value;
           void this.router.navigate(['/agenda'], {

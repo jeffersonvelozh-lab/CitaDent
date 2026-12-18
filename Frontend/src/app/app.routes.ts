@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { Shell } from './layout/shell/shell';
+import { unsavedChangesGuard } from './shared/unsaved-changes/unsaved-changes.guard';
 
 export const routes: Routes = [
   {
@@ -27,6 +28,7 @@ export const routes: Routes = [
         path: 'agenda/nueva',
         title: 'Agendar cita · CitaDent',
         canActivate: [roleGuard('Admin', 'Reception')],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/agenda/schedule-appointment-page/schedule-appointment-page').then(
             (m) => m.ScheduleAppointmentPage,
@@ -42,6 +44,7 @@ export const routes: Routes = [
         path: 'pacientes/nuevo',
         title: 'Nuevo paciente · CitaDent',
         canActivate: [roleGuard('Admin', 'Reception')],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/patients/patient-form-page/patient-form-page').then(
             (m) => m.PatientFormPage,
@@ -51,6 +54,7 @@ export const routes: Routes = [
         path: 'pacientes/:id',
         title: 'Editar paciente · CitaDent',
         canActivate: [roleGuard('Admin', 'Reception')],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/patients/patient-form-page/patient-form-page').then(
             (m) => m.PatientFormPage,
@@ -90,6 +94,7 @@ export const routes: Routes = [
             path: 'odontologos/nuevo',
             title: 'Nuevo odontólogo · CitaDent',
             canActivate: [roleGuard('Admin')],
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./features/catalogs/dentists/dentist-form-page/dentist-form-page').then(
                 (m) => m.DentistFormPage,
@@ -99,6 +104,7 @@ export const routes: Routes = [
             path: 'odontologos/:id/horario',
             title: 'Horario del odontólogo · CitaDent',
             canActivate: [roleGuard('Admin')],
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./features/catalogs/dentists/dentist-schedule-page/dentist-schedule-page').then(
                 (m) => m.DentistSchedulePage,
@@ -108,6 +114,7 @@ export const routes: Routes = [
             path: 'odontologos/:id',
             title: 'Editar odontólogo · CitaDent',
             canActivate: [roleGuard('Admin')],
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>
               import('./features/catalogs/dentists/dentist-form-page/dentist-form-page').then(
                 (m) => m.DentistFormPage,

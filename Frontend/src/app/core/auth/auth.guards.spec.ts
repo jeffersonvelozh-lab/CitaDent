@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { authGuard, guestGuard, roleGuard } from './auth.guards';
+import { authGuard, guestGuard, LOGOUT_NAVIGATION, roleGuard } from './auth.guards';
 import { fakeSession, storeSession } from './auth.testing';
 
 @Component({ template: 'page' })
@@ -73,5 +73,15 @@ describe('auth guards', () => {
 
   it('shows the login to a visitor', async () => {
     expect(await navigateTo('/login')).toBe('/login');
+  });
+
+  it('lets a signed-in user reach the login while logging out', async () => {
+    storeSession(fakeSession());
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/agenda');
+
+    await TestBed.inject(Router).navigateByUrl('/login', { info: LOGOUT_NAVIGATION });
+
+    expect(TestBed.inject(Router).url).toBe('/login');
   });
 });

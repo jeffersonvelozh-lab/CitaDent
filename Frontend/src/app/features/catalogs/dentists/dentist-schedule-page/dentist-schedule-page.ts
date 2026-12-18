@@ -12,6 +12,7 @@ import { filter, finalize, Observable, of } from 'rxjs';
 
 import { toErrorMessage } from '../../../../core/errors/api-error';
 import { confirmAction } from '../../../../shared/confirm-dialog/confirm-dialog';
+import { HasUnsavedChanges } from '../../../../shared/unsaved-changes/unsaved-changes.guard';
 import { DayOfWeek, Dentist, dentistFullName, WorkingHoursRequest } from '../dentist.models';
 import { DentistsApi } from '../dentists-api';
 import {
@@ -56,7 +57,7 @@ function blockGroup(value: BlockValue = { start: '', end: '' }): BlockGroup {
   templateUrl: './dentist-schedule-page.html',
   styleUrl: './dentist-schedule-page.scss',
 })
-export class DentistSchedulePage {
+export class DentistSchedulePage implements HasUnsavedChanges {
   private readonly api = inject(DentistsApi);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -97,10 +98,16 @@ export class DentistSchedulePage {
 
   protected addBlock(day: DayOfWeek): void {
     this.form.controls[day].push(blockGroup());
+    this.form.markAsDirty();
   }
 
   protected removeBlock(day: DayOfWeek, index: number): void {
     this.form.controls[day].removeAt(index);
+    this.form.markAsDirty();
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
   }
 
   protected submit(): void {
@@ -167,6 +174,7 @@ export class DentistSchedulePage {
       )
       .subscribe({
         next: () => {
+          this.form.markAsPristine();
           this.snackBar.open('Horario guardado.', 'Cerrar', { duration: SNACK_BAR_MS });
           void this.router.navigateByUrl(LIST_URL);
         },

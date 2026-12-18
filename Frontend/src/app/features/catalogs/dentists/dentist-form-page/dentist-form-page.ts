@@ -11,6 +11,7 @@ import { finalize, Observable } from 'rxjs';
 
 import { errorCodeOf, toErrorMessage } from '../../../../core/errors/api-error';
 import { requiredText } from '../../../../core/forms/validators';
+import { HasUnsavedChanges } from '../../../../shared/unsaved-changes/unsaved-changes.guard';
 import {
   Dentist,
   DENTIST_LIMITS,
@@ -42,7 +43,7 @@ const LIST_URL = '/catalogos/odontologos';
   templateUrl: './dentist-form-page.html',
   styleUrl: './dentist-form-page.scss',
 })
-export class DentistFormPage {
+export class DentistFormPage implements HasUnsavedChanges {
   private readonly api = inject(DentistsApi);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
@@ -92,6 +93,10 @@ export class DentistFormPage {
     }
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
   protected submit(): void {
     if (this.saving() || this.loading()) {
       return;
@@ -117,6 +122,7 @@ export class DentistFormPage {
       )
       .subscribe({
         next: () => {
+          this.form.markAsPristine();
           this.snackBar.open('Odontólogo guardado.', 'Cerrar', { duration: SNACK_BAR_MS });
           void this.router.navigateByUrl(LIST_URL);
         },

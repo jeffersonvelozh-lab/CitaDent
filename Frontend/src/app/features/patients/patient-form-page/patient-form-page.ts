@@ -16,6 +16,7 @@ import { errorCodeOf, toErrorMessage } from '../../../core/errors/api-error';
 import { requiredText } from '../../../core/forms/validators';
 import { ageOn, clinicToday } from '../../../core/time/clinic-date';
 import { confirmAction } from '../../../shared/confirm-dialog/confirm-dialog';
+import { HasUnsavedChanges } from '../../../shared/unsaved-changes/unsaved-changes.guard';
 import {
   DOCUMENT_TYPE_LABELS,
   DocumentType,
@@ -48,7 +49,7 @@ const SNACK_BAR_MS = 4000;
   templateUrl: './patient-form-page.html',
   styleUrl: './patient-form-page.scss',
 })
-export class PatientFormPage {
+export class PatientFormPage implements HasUnsavedChanges {
   private readonly api = inject(PatientsApi);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -128,6 +129,10 @@ export class PatientFormPage {
     }
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
   protected submit(): void {
     if (this.saving() || this.loading()) {
       return;
@@ -151,6 +156,7 @@ export class PatientFormPage {
       )
       .subscribe({
         next: (saved) => {
+          this.form.markAsPristine();
           this.snackBar.open('Paciente guardado.', 'Cerrar', { duration: SNACK_BAR_MS });
           void this.router.navigate(['/pacientes'], {
             queryParams: { term: saved.documentNumber },

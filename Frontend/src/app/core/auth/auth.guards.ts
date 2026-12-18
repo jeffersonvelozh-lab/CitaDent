@@ -14,6 +14,18 @@ export function roleGuard(...roles: readonly Role[]): CanActivateFn {
   return () => inject(AuthService).hasRole(...roles) || inject(Router).createUrlTree(['/agenda']);
 }
 
-/** Keeps a signed-in user away from the login page. */
-export const guestGuard: CanActivateFn = () =>
-  !inject(AuthService).isAuthenticated() || inject(Router).createUrlTree(['/agenda']);
+/**
+ * Marks the navigation of "Cerrar sesión": the session still exists while the current page is
+ * asked whether it can be left (unsaved changes), and it ends only if the user does leave.
+ */
+export const LOGOUT_NAVIGATION = Symbol('logout');
+
+/** Keeps a signed-in user away from the login page, except while they are logging out. */
+export const guestGuard: CanActivateFn = () => {
+  const router = inject(Router);
+  return (
+    !inject(AuthService).isAuthenticated() ||
+    router.currentNavigation()?.extras.info === LOGOUT_NAVIGATION ||
+    router.createUrlTree(['/agenda'])
+  );
+};

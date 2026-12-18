@@ -305,4 +305,25 @@ describe('ScheduleAppointmentPage', () => {
     expect(alert()).toBe('Elige un horario libre.');
     backend.expectNone((r) => r.method === 'POST');
   });
+  it('has unsaved changes only after the user fills something, and none once booked', async () => {
+    await open();
+    const page = harness.routeDebugElement!.componentInstance as ScheduleAppointmentPage;
+    expect(page.hasUnsavedChanges()).toBe(false);
+
+    await pickPatient();
+    await select('Procedimiento', 'Limpieza');
+    await answerAvailability(slots);
+    slotButtons()[0].click();
+    await settle();
+    expect(page.hasUnsavedChanges()).toBe(true);
+
+    button('Agendar').click();
+    await settle();
+    backend
+      .expectOne((r) => r.method === 'POST' && r.url === '/api/appointments')
+      .flush({ id: 'a-1' }, { status: 201, statusText: 'Created' });
+    await settle();
+
+    expect(page.hasUnsavedChanges()).toBe(false);
+  });
 });

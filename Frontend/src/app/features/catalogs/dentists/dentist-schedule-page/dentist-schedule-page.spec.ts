@@ -251,4 +251,18 @@ describe('DentistSchedulePage', () => {
     );
     expect(element().querySelector('form')).toBeNull();
   });
+  it('counts adding or removing a block as a change, and has none once saved', async () => {
+    await open();
+    const page = harness.routeDebugElement!.componentInstance as DentistSchedulePage;
+    expect(page.hasUnsavedChanges()).toBe(false);
+
+    await click(dayButton('Monday', 'Quitar')[1]);
+    expect(page.hasUnsavedChanges()).toBe(true);
+
+    await submit();
+    backend.expectOne('/api/dentists/d-1/schedule').flush(valeria);
+    await settle();
+
+    expect(page.hasUnsavedChanges()).toBe(false);
+  });
 });

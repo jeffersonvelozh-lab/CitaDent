@@ -233,4 +233,18 @@ describe('DentistFormPage', () => {
     expect(alertText()).toContain('El odontólogo no existe o ya no está disponible.');
     expect(element().querySelector('form')).toBeNull();
   });
+  it('has unsaved changes only after the user edits, and none once saved', async () => {
+    await open('/catalogos/odontologos/nuevo');
+    const page = harness.routeDebugElement!.componentInstance as DentistFormPage;
+    expect(page.hasUnsavedChanges()).toBe(false);
+
+    await fillNew();
+    expect(page.hasUnsavedChanges()).toBe(true);
+
+    await submit();
+    backend.expectOne('/api/dentists').flush(existing);
+    await settle();
+
+    expect(page.hasUnsavedChanges()).toBe(false);
+  });
 });

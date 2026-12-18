@@ -331,4 +331,18 @@ describe('PatientFormPage', () => {
       expect(element().querySelector('.status')?.textContent?.trim()).toBe('Activo');
     });
   });
+  it('has unsaved changes only after the user edits, and none once saved', async () => {
+    await open('/pacientes/nuevo');
+    const page = harness.routeDebugElement!.componentInstance as PatientFormPage;
+    expect(page.hasUnsavedChanges()).toBe(false);
+
+    await fillAdult();
+    expect(page.hasUnsavedChanges()).toBe(true);
+
+    await submit();
+    backend.expectOne('/api/patients').flush(existing);
+    await settle();
+
+    expect(page.hasUnsavedChanges()).toBe(false);
+  });
 });
