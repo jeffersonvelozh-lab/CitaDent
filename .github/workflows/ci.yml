@@ -41,3 +41,29 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npx ng test --watch=false
+
+      - name: Build
+        run: npx ng build
+
+      # The Playwright smoke test (npm run e2e) is not run here: it needs the API, the database and
+      # the demo data up. It stays a local check until the deployment task.
