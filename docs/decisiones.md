@@ -403,3 +403,13 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Las confirmaciones avisan que una sesión abierta conserva el acceso anterior hasta que su token expira (máximo una hora), el límite ya anotado en `docs/traspaso.md`.
 - La tabla solo muestra los campos de `User`; aunque la respuesta trajera un hash, no se mostraría (hay una prueba).
 **Motivo:** que el Admin gestione los roles y el acceso de recepción sin tocar la base, sin opciones que la API rechazaría ni la posibilidad de bloquearse a sí mismo.
+
+### Usuarios: alta y edición (1c-09d)
+- **`accountEmail` pasó a `core/forms/validators.ts`** (con sus pruebas), porque lo usan Odontólogos y Usuarios; se borró `dentist-validators.ts`, que solo lo tenía. Odontólogos no cambia de comportamiento.
+- **`UserDialog` crea y edita.** El alta pide nombre, correo, contraseña inicial (12 o más caracteres, con Mostrar/Ocultar y sin "confirmar", como en Odontólogos) y rol (Recepción por defecto o Administración); las cuentas de odontólogos se siguen creando en Catálogos. El correo se envía sin espacios y en minúsculas; la contraseña, tal cual.
+- **Editar envía solo lo que cambió**, primero el correo (lo único que puede fallar por `DUPLICATE`) y después el nombre; si nada cambió, se cierra sin llamar a la API. Si el correo se guarda y el nombre falla, el diálogo queda abierto con "El correo se guardó, pero el nombre no." y reintentar solo envía el nombre. La página recarga la lista al cerrar la edición aunque se cancele, para no esconder un correo ya guardado.
+- **El nombre de un odontólogo no se edita aquí** (campo desactivado con la pista de que sigue a su ficha), igual que la API (`VALIDATION`). Su correo y su contraseña sí: el menú ⋮ de los odontólogos y de la cuenta propia ofrece "Editar datos" y "Cambiar contraseña"; la cuenta propia sigue sin cambio de rol ni desactivación.
+- **`PasswordDialog`** pone una contraseña nueva sin pedir la anterior (`PUT /{id}/password`) y avisa que la anterior deja de funcionar en ese momento.
+- **En la cuenta propia no se cierra la sesión** al cambiar el correo o la contraseña: el diálogo avisa que el dato nuevo vale desde el próximo inicio de sesión.
+- `DUPLICATE` marca el campo de correo con el mensaje del diccionario y lleva el foco ahí; un envío con errores enfoca el primer campo inválido (`focusFirstInvalid`).
+**Motivo:** que el Admin gestione todas las cuentas desde la aplicación, sin pasos que la API rechazaría y sin perder de vista un cambio guardado a medias.
