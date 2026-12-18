@@ -393,3 +393,13 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - Fuera de alcance: el refactor común entre procedimientos y sillones, y "copiar el lunes a los días hábiles" en el horario.
 - Pruebas: `ng test` a veces falla entero con "Vitest failed to find the runner" antes de correr una sola prueba; con el mismo código, la corrida siguiente pasa. Parece del entorno (el arranque de jsdom en paralelo), no del código.
 **Motivo:** que quien usa teclado o lector de pantalla sepa qué corregir y qué cargó, sin depender de ver el color rojo o la tabla.
+
+### Usuarios: lista, rol y estado (1c-09c)
+- La tarea de usuarios se dividió en **09c** (lista, rol y estado) y **09d** (alta, correo, nombre y contraseña), para mantener cambios pequeños. `UsersApi` ya trae todos los endpoints de `/api/users`, también los que usará la 09d.
+- **`/usuarios`** muestra nombre, correo, rol y estado. Los filtros viven en la URL, como en Catálogos: `?rol=administracion|recepcion|odontologia` (en español, como las rutas; un valor desconocido se ignora) e `?inactivos=1`.
+- **Acciones en un menú ⋮ por fila**, como en la agenda: cambiar al otro rol (Admin ↔ Recepción) y desactivar, ambos con confirmación; activar va directo, igual que en Sillones. `LAST-ADMIN` se muestra como aviso con el mensaje del diccionario.
+- **Las cuentas de odontólogo no tienen acciones aquí** ("Se gestiona en Catálogos"): la API las rechaza (`VALIDATION`), porque su estado sigue a la ficha del odontólogo. En la 09d tendrán "cambiar correo" y "cambiar contraseña".
+- **La cuenta propia no se puede degradar ni desactivar desde la pantalla** (se marca "Tu cuenta" y no tiene menú). La API lo permite si queda otro Admin activo, pero así nadie se deja fuera por un clic. Es una regla solo de la interfaz; para cambiarla hace falta otro Admin.
+- Las confirmaciones avisan que una sesión abierta conserva el acceso anterior hasta que su token expira (máximo una hora), el límite ya anotado en `docs/traspaso.md`.
+- La tabla solo muestra los campos de `User`; aunque la respuesta trajera un hash, no se mostraría (hay una prueba).
+**Motivo:** que el Admin gestione los roles y el acceso de recepción sin tocar la base, sin opciones que la API rechazaría ni la posibilidad de bloquearse a sí mismo.
