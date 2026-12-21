@@ -60,7 +60,7 @@ dotnet user-secrets set "Seed:Admin:Email" "admin@citadent.local" --project WebA
 dotnet user-secrets set "Seed:Admin:FullName" "<nombre>" --project WebApiRest
 dotnet user-secrets set "Seed:Admin:Password" "<contraseña>" --project WebApiRest
 
-# Opcional, solo en Development: datos ficticios de demostración (3 odontólogos, 2 sillones,
+# Opcional: datos ficticios de demostración (3 odontólogos, 2 sillones,
 # 8 procedimientos, 12 pacientes y una cuenta de Recepción), si la base está vacía.
 dotnet user-secrets set "Seed:Demo:Password" "<contraseña>" --project WebApiRest
 ```
@@ -83,15 +83,21 @@ La cadena de conexión de desarrollo está en `Backend/WebApiRest/appsettings.De
 
 ### La API en contenedor (opcional)
 
-Para probar la imagen que se desplegará, copia `.env.example` como `.env` en la carpeta raíz, pon un valor en `JWT_SIGNING_KEY` (32 bytes o más) y, con la base ya migrada:
+Para probar la imagen que se desplegará, copia `.env.example` como `.env` en la carpeta raíz, pon un valor en `JWT_SIGNING_KEY` (32 bytes o más) y ejecuta:
 
 ```powershell
 docker compose --profile api up -d --build
 ```
 
-La API queda en `http://localhost:8080` (`/health` responde `Healthy`). Corre como en producción: sin Swagger ni datos de demostración, y sin aplicar migraciones. Se quita con `docker compose rm -sf api`.
+La API queda en `http://localhost:8080` (`/health` responde `Healthy`). Corre como en producción, sin Swagger. Por defecto no aplica migraciones ni carga datos de demostración; se activan en `.env` con `DATABASE_MIGRATE_ON_STARTUP=true` y `SEED_DEMO_ENABLED=true` (con `SEED_DEMO_PASSWORD`). Se quita con `docker compose rm -sf api`.
 
-Variables que lee la imagen: `ConnectionStrings__Default` y `Jwt__SigningKey` (obligatorias), y `Seed__Admin__Email`, `Seed__Admin__FullName` y `Seed__Admin__Password` (opcionales, para el primer Admin).
+Variables que lee la imagen: `ConnectionStrings__Default` y `Jwt__SigningKey` (obligatorias), y estas opcionales:
+
+| Variable | Para qué |
+| --- | --- |
+| `Seed__Admin__Email`, `Seed__Admin__FullName`, `Seed__Admin__Password` | crear el primer Admin |
+| `Database__MigrateOnStartup` | `true` aplica las migraciones pendientes al arrancar |
+| `Seed__Demo__Enabled`, `Seed__Demo__Password` | `true` y una contraseña llenan una base vacía con datos ficticios |
 
 ## Cómo correr el frontend
 

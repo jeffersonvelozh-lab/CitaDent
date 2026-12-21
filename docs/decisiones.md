@@ -448,3 +448,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **`.env.example` entra al repo** (antes git lo ignoraba); `.env` sigue ignorado.
 - **Pendiente para `mvp-04`:** la API avisa que no conoce el puerto HTTPS para redirigir. No afecta en local; detrás del proxy del hosting habrá que revisar las cabeceras reenviadas.
 **Motivo:** tener una imagen sin secretos, probada en local, antes de elegir dónde publicarla.
+
+### Migraciones y datos de demostración al arrancar (mvp-02)
+- **`Database:MigrateOnStartup=true` aplica las migraciones pendientes** antes de crear el Admin y sembrar, para no depender de que el hosting permita ejecutar `dotnet ef`. Apagado por defecto: en local se sigue usando `dotnet ef database update`.
+- **Una migración que falla detiene el arranque**: es preferible a una API que funciona con una base a medias. EF Core toma un bloqueo en la base, así que dos copias no migran a la vez.
+- **El usuario de la base necesita permiso para cambiar tablas.** Es aceptable en una demo; en un consultorio real convendría migrar en un paso aparte, con otro usuario.
+- **Fuera de Development, los datos de demostración exigen `Seed:Demo:Enabled=true` y la contraseña**, para que no aparezcan por accidente. `Enabled` sin contraseña detiene el arranque. En Development basta con la contraseña, como antes.
+- **`StartupOptions` lee y valida las opciones antes de tocar la base**: un valor distinto de `true` o `false` detiene el arranque sin cambiar nada. Vacío equivale a no configurado, porque Docker Compose pasa así las variables sin valor.
+- En el primer arranque sobre una base vacía, EF Core escribe un `fail` en el log al buscar la tabla `__EFMigrationsHistory`, que aún no existe. Es esperado y no se repite.
+**Motivo:** que una base recién creada en el hosting quede lista para la demo con solo configurar variables, sin arriesgar una base con datos.

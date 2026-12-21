@@ -17,8 +17,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace WebApiRest.Tests.DemoData;
 
 /// <summary>
-/// In Development, the API fills an empty database with demo data at startup (Seed:Demo:Password). Each test has its
-/// own database, with the migrations applied and no clinic data. Development also reads the developer's settings
+/// The API fills an empty database with demo data at startup: in Development with Seed:Demo:Password alone, elsewhere
+/// only with Seed:Demo:Enabled too. Database:MigrateOnStartup applies the migrations first. Each test has its own
+/// database, with the migrations applied and no clinic data. Development also reads the developer's settings
 /// and user-secrets, so before any start that may write, <see cref="StartAsync"/> checks that the test's own
 /// connection wins. All data is fictitious.
 /// </summary>
@@ -58,7 +59,7 @@ public sealed class DemoDataSeedingTests : IDisposable
             await context.Set<Patient>().CountAsync());
     }
 
-    private sealed class Api(string connectionString, string environment, string demoPassword)
+    private sealed class Api(string connectionString, string environment, string demoPassword, params (string Key, string Value)[] settings)
         : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -74,6 +75,13 @@ public sealed class DemoDataSeedingTests : IDisposable
             builder.UseSetting("Seed:Admin:FullName", "");
             builder.UseSetting("Seed:Admin:Password", "");
             builder.UseSetting("Seed:Demo:Password", demoPassword);
+            builder.UseSetting("Seed:Demo:Enabled", "");
+            builder.UseSetting("Database:MigrateOnStartup", "");
+
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
         }
     }
 
@@ -93,14 +101,19 @@ public sealed class DemoDataSeedingTests : IDisposable
         Assert.Equal("", configuration["Seed:Admin:FullName"]);
         Assert.Equal("", configuration["Seed:Admin:Password"]);
         Assert.Equal("", configuration["Seed:Demo:Password"]);
+        Assert.Equal("", configuration["Seed:Demo:Enabled"]);
+        Assert.Equal("", configuration["Database:MigrateOnStartup"]);
     }
 
     /// <summary>Starts the API, after checking that it cannot write to another database.</summary>
-    private async Task<Api> StartAsync(string environment = "Development", string demoPassword = Password)
+    private async Task<Api> StartAsync(
+        string environment = "Development",
+        string demoPassword = Password,
+        params (string Key, string Value)[] settings)
     {
         await AssertOnlyTheTestDatabaseIsUsedAsync(environment);
 
-        var api = new Api(_database.ConnectionString, environment, demoPassword);
+        var api = new Api(_database.ConnectionString, environment, demoPassword, settings);
         try
         {
             api.CreateClient().Dispose();
@@ -164,7 +177,11 @@ public sealed class DemoDataSeedingTests : IDisposable
         await using var api = await StartAsync();
 
         Assert.Equal(Seeded, await CountAsync());
+        await AssertReceptionCanBookAsync(api);
+    }
 
+    private static async Task AssertReceptionCanBookAsync(Api api)
+    {
         var reception = await LogInAsync(api, ReceptionEmail, "Reception");
         var dentists = await GetAsync(reception, "/api/dentists");
         var procedures = await GetAsync(reception, "/api/procedures");
@@ -241,5 +258,102 @@ public sealed class DemoDataSeedingTests : IDisposable
 
         Assert.Contains("Seed:Demo", ex.Message);
         Assert.Equal(Empty, await CountAsync());
+    }
+
+    // A brand-new database, as the hosting gives it: no tables and no migration history.
+    private async Task RemoveEveryTableAsync()
+    {
+        await using var context = _database.CreateContext();
+        await context.Database.ExecuteSqlRawAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+    }
+
+    private async Task<int> CountTablesAsync()
+    {
+        await using var context = _database.CreateContext();
+        return await context.Database
+            .SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_tables WHERE schemaname = 'public'")
+            .SingleAsync();
+    }
+
+    private static readonly (string Key, string Value)[] Deployment =
+    [
+        ("Database:MigrateOnStartup", "true"),
+        ("Seed:Demo:Enabled", "true"),
+        ("Seed:Admin:Email", "admin@citadent.test"),
+        ("Seed:Admin:FullName", "Admin Demo"),
+        ("Seed:Admin:Password", Password)
+    ];
+
+    [Fact]
+    public async Task Production_OnABrandNewDatabase_MigratesAndSeeds_AndReceptionCanBook()
+    {
+        await RemoveEveryTableAsync();
+
+        await using var api = await StartAsync("Production", settings: Deployment);
+
+        // The four demo accounts and the initial admin.
+        Assert.Equal(Seeded, await CountAsync());
+        await LogInAsync(api, "admin@citadent.test", "Admin");
+        await AssertReceptionCanBookAsync(api);
+    }
+
+    [Fact]
+    public async Task Production_StartingAgain_DoesNotRepeatAnything()
+    {
+        await RemoveEveryTableAsync();
+
+        await using (await StartAsync("Production", settings: Deployment))
+        {
+            Assert.Equal(Seeded, await CountAsync());
+        }
+
+        await using var again = await StartAsync("Production", settings: Deployment);
+
+        Assert.Equal(Seeded, await CountAsync());
+    }
+
+    [Fact]
+    public async Task Production_WithDemoDataDisabled_CreatesNothing_EvenWithAPassword()
+    {
+        await using var api = await StartAsync("Production", settings: ("Seed:Demo:Enabled", "false"));
+
+        Assert.Equal(Empty, await CountAsync());
+    }
+
+    [Fact]
+    public async Task Production_WithDemoDataEnabledButNoPassword_DoesNotStart()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => StartAsync("Production", demoPassword: "", ("Seed:Demo:Enabled", "true")));
+
+        Assert.Contains("Seed:Demo:Password", ex.Message);
+        Assert.Equal(Empty, await CountAsync());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("false")]
+    public async Task WithoutMigrateOnStartup_TheDatabaseIsNotTouched(string value)
+    {
+        await RemoveEveryTableAsync();
+
+        await using var api = await StartAsync("Production", settings: ("Database:MigrateOnStartup", value));
+
+        Assert.Equal(0, await CountTablesAsync());
+    }
+
+    [Theory]
+    [InlineData("Database:MigrateOnStartup")]
+    [InlineData("Seed:Demo:Enabled")]
+    public async Task AnInvalidOption_DoesNotStart_AndLeavesTheDatabaseAlone(string key)
+    {
+        await RemoveEveryTableAsync();
+
+        // The other option is valid, so this also shows that both are checked before migrating.
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => StartAsync("Production", settings: [.. Deployment, (key, "yes")]));
+
+        Assert.Contains(key, ex.Message);
+        Assert.Equal(0, await CountTablesAsync());
     }
 }

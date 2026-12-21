@@ -35,8 +35,11 @@ builder.Services.AddHealthChecks().AddDbContextCheck<CitaDentDbContext>("postgre
 
 var app = builder.Build();
 
+// In this order: the seedings need the tables, and the demo data expects the admin to be there first.
+var startupOptions = StartupOptions.ReadFrom(app.Configuration);
+await app.MigrateDatabaseAsync(startupOptions);
 await app.SeedInitialAdminAsync();
-await app.SeedDemoDataAsync();
+await app.SeedDemoDataAsync(startupOptions);
 
 // First in the pipeline, so it catches exceptions from everything after it.
 app.UseExceptionHandler();

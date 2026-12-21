@@ -19,7 +19,7 @@ services:
       retries: 10
 
   # Opcional: la API en contenedor, como en producción. Solo arranca con "--profile api".
-  # No aplica migraciones: la base ya debe estar migrada.
+  # Solo aplica migraciones y carga datos de demostración si se le pide en el .env.
   api:
     profiles: ["api"]
     build:
@@ -38,6 +38,9 @@ services:
       Seed__Admin__Email: ${SEED_ADMIN_EMAIL:-}
       Seed__Admin__FullName: ${SEED_ADMIN_FULL_NAME:-}
       Seed__Admin__Password: ${SEED_ADMIN_PASSWORD:-}
+      Database__MigrateOnStartup: ${DATABASE_MIGRATE_ON_STARTUP:-}
+      Seed__Demo__Enabled: ${SEED_DEMO_ENABLED:-}
+      Seed__Demo__Password: ${SEED_DEMO_PASSWORD:-}
     ports:
       - "127.0.0.1:8080:8080"
 

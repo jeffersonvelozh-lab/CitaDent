@@ -13,7 +13,7 @@ namespace Application.DemoData;
 /// It is safe to run on every start: with any dentist, chair, procedure or patient (even inactive) it does nothing.
 /// Users do not count, because the initial admin is created first. Everything is saved at once, so it is never
 /// left half done; that is why it does not call the other use cases, which save one by one.
-/// The caller decides where it may run (only in Development).
+/// The caller decides where it may run (Development, or where the configuration asks for it).
 /// </summary>
 public sealed class SeedDemoDataHandler(
     IUserRepository users,

@@ -4,22 +4,23 @@ using Domain.Common;
 namespace WebApiRest.Startup;
 
 /// <summary>
-/// Fills an empty database with fictitious data at startup, only in Development. "Seed:Demo:Password" turns it on
-/// and is the password of every demo account. It is a secret, so it goes in user-secrets.
+/// Fills an empty database with fictitious data at startup. "Seed:Demo:Password" is the password of every demo
+/// account; in Development it is enough to turn this on. Anywhere else "Seed:Demo:Enabled" must be true too, so
+/// demo data never appears by accident. The password is a secret: user-secrets or an environment variable.
 /// </summary>
 public static class DemoDataSeeding
 {
     public const string SectionName = "Seed:Demo";
 
-    public static async Task SeedDemoDataAsync(this WebApplication app)
+    public static async Task SeedDemoDataAsync(this WebApplication app, StartupOptions options)
     {
-        // Checked first: in any other environment the password changes nothing.
-        if (!app.Environment.IsDevelopment())
+        // Checked first: outside Development the password alone changes nothing.
+        if (!app.Environment.IsDevelopment() && !options.DemoDataEnabled)
         {
             return;
         }
 
-        var password = app.Configuration.GetSection(SectionName)["Password"];
+        var password = options.DemoDataPassword;
 
         if (string.IsNullOrEmpty(password))
         {
