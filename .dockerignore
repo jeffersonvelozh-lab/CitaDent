@@ -1,0 +1,33 @@
+# The image is built from the root and needs only the source of Backend/ and Frontend/.
+**/.env
+**/.env.*
+**/.git
+**/.gitignore
+**/.dockerignore
+**/docker-compose*
+**/Dockerfile*
+**/.vs
+**/.vscode
+**/*.*proj.user
+**/*.log
+docs
+README.md
+Claude.md
+
+# Development settings (local connection string) must not reach the image.
+**/appsettings.Development.json
+
+# Backend
+**/bin
+**/obj
+**/TestResults
+Backend/Tests
+Backend/tools
+
+# Frontend
+**/node_modules
+Frontend/.angular
+Frontend/dist
+Frontend/e2e
+Frontend/playwright-report
+Frontend/test-results

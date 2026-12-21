@@ -439,3 +439,41 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 ### Limpieza de la plantilla
 - Se borraron `WeatherForecastController` y `WeatherForecast.cs`, que venían de la plantilla de ASP.NET y salían en Swagger. `WebApiRest.http` cambia su única petición (`GET /weatherforecast/`) por `POST /api/auth/login`, con correo y clave en variables de marcador (`change-me`): la clave real se pone solo en local y nunca se sube.
 **Motivo:** que la API publique solo endpoints de CitaDent antes del despliegue del MVP.
+
+### API en contenedor (mvp-01)
+- El hito MVP se dividió en cinco tareas (`mvp-01` a `mvp-05`). El hosting se elige después de tener la imagen, que sirve para casi cualquier proveedor.
+- **Se corrigió el Dockerfile de la plantilla de Visual Studio.** Copia los cuatro `.csproj` y `Directory.Build.props` antes de restaurar, para reutilizar los paquetes en caché, y publica en un solo paso. Conserva la fase `base` (la usa Visual Studio) y el usuario sin privilegios. Solo expone el 8080: el HTTPS lo pondrá el hosting.
+- **`appsettings.Development.json` ya no entra en la imagen** (`.dockerignore`), ni `Tests/` ni `tools/`. Toda la configuración propia del entorno llega por variables; sin `Jwt__SigningKey` la API no arranca.
+- **El servicio `api` del compose usa el perfil `api`**, así que `docker compose up -d` sigue levantando solo la base. La clave JWT no se marca como obligatoria en el compose porque Docker la exigiría también para levantar solo la base. El puerto 8080 solo se abre en `127.0.0.1`.
+- **`.env.example` entra al repo** (antes git lo ignoraba); `.env` sigue ignorado.
+- **Pendiente para `mvp-04`:** la API avisa que no conoce el puerto HTTPS para redirigir. No afecta en local; detrás del proxy del hosting habrá que revisar las cabeceras reenviadas.
+**Motivo:** tener una imagen sin secretos, probada en local, antes de elegir dónde publicarla.
+
+### Migraciones y datos de demostración al arrancar (mvp-02)
+- **`Database:MigrateOnStartup=true` aplica las migraciones pendientes** antes de crear el Admin y sembrar, para no depender de que el hosting permita ejecutar `dotnet ef`. Apagado por defecto: en local se sigue usando `dotnet ef database update`.
+- **Una migración que falla detiene el arranque**: es preferible a una API que funciona con una base a medias. EF Core toma un bloqueo en la base, así que dos copias no migran a la vez.
+- **El usuario de la base necesita permiso para cambiar tablas.** Es aceptable en una demo; en un consultorio real convendría migrar en un paso aparte, con otro usuario.
+- **Fuera de Development, los datos de demostración exigen `Seed:Demo:Enabled=true` y la contraseña**, para que no aparezcan por accidente. `Enabled` sin contraseña detiene el arranque. En Development basta con la contraseña, como antes.
+- **`StartupOptions` lee y valida las opciones antes de tocar la base**: un valor distinto de `true` o `false` detiene el arranque sin cambiar nada. Vacío equivale a no configurado, porque Docker Compose pasa así las variables sin valor.
+- En el primer arranque sobre una base vacía, EF Core escribe un `fail` en el log al buscar la tabla `__EFMigrationsHistory`, que aún no existe. Es esperado y no se repite.
+**Motivo:** que una base recién creada en el hosting quede lista para la demo con solo configurar variables, sin arriesgar una base con datos.
+
+### Frontend para producción (mvp-03)
+- **La API entrega el Angular compilado**, en vez de publicarlo aparte: una sola dirección, un solo servicio y sin CORS. A cambio, un cambio solo del frontend obliga a publicar la imagen completa, y la pantalla no carga si la API está dormida.
+- **No cambió código del frontend**: ya llamaba a `/api` sin dominio.
+- **Toda ruta fuera de `/api` que no sea un archivo devuelve `index.html` sin pedir token** (`FrontendHosting`), para que recargar o compartir una pantalla funcione. Una ruta inexistente de `/api` responde 401 o 404 como antes, nunca la página.
+- **Caché:** `index.html` se revalida siempre (`no-cache`); los archivos con versión en el nombre se guardan un año.
+- **Sin `wwwroot/index.html`, la API se comporta como antes.** Es el caso en desarrollo, donde se sigue usando `ng serve`.
+- **La imagen se construye desde la raíz del repo**, porque necesita `Backend/` y `Frontend/`; por eso `.dockerignore` pasó a la raíz y el `.csproj` declara `DockerfileContext` para Visual Studio (ese perfil no se probó).
+- **Verificación:** la prueba de humo de Playwright pasó contra el contenedor, con una base temporal y una configuración fuera del repo.
+**Motivo:** la forma más simple de publicar la demo en un hosting gratuito, con una sola dirección que compartir.
+
+### Hosting de la demo (mvp-04)
+- **Render para la aplicación y Neon para la base**, ambos en Virginia. El PostgreSQL gratuito de Render vence a los 30 días; el de Neon es permanente y admite `btree_gist`, que necesitan las restricciones contra cruces.
+- **`render.yaml` describe el servicio** y deja los secretos fuera (`sync: false`); Render genera la clave JWT. El despliegue automático queda apagado hasta `mvp-05`.
+- **La contraseña de demostración es pública a propósito**, para que cualquiera pueda probar la aplicación. Ninguna cuenta de demostración es Admin; la del Admin es privada.
+- **`ASPNETCORE_FORWARDEDHEADERS_ENABLED`** hace que la API reconozca el HTTPS que termina en el proxy de Render, sin cambiar código.
+- **Se usa la conexión directa de Neon**, no la del pooler, porque la API migra al arrancar.
+- **Medido en local con 512 MB y 0.1 CPU:** primer arranque con migración y siembra, 56 s; reinicio, 28 s; login, 3 a 6 s; unos 80 MB de memoria. No se reducen las iteraciones de PBKDF2 para acelerar el login.
+- **Riesgo conocido:** el login no limita los intentos. Conviene una tarea propia.
+**Motivo:** una demo pública gratuita que no caduca, sin secretos en el repositorio.

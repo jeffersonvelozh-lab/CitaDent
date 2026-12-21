@@ -1,0 +1,38 @@
+# Render Blueprint of the online demo; the database is in Neon. Steps in docs/despliegue.md.
+# Variables with "sync: false" are secrets: Render asks for them, and they never go in this file.
+services:
+  - type: web
+    name: citadent
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    dockerContext: .
+    dockerfilePath: ./Backend/WebApiRest/Dockerfile
+    healthCheckPath: /health
+    # Quoted: a bare off is a boolean in YAML. Deploys are manual until mvp-05.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Jwt__SigningKey
+        generateValue: true
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: Seed__Admin__Email
+        sync: false
+      - key: Seed__Admin__FullName
+        value: Administración
+      - key: Seed__Admin__Password
+        sync: false
+      - key: Seed__Demo__Enabled
+        value: "true"
+      # Public on purpose: anyone may try the demo accounts. None of them is an admin.
+      - key: Seed__Demo__Password
+        value: CitaDent-Demo-2026
+      # The port the image listens on.
+      - key: PORT
+        value: "8080"
+      # Render ends HTTPS at its proxy; this makes the API trust X-Forwarded-Proto.
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
