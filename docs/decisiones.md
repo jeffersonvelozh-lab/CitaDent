@@ -435,3 +435,7 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Etiquetas:** `fase-1c` (anotada) en el commit de cierre de la rama `frontend-desarrollo`, que sigue sirviendo tras fusionar a `main` sin squash. También se crea ahora `fase-1b`, que faltó al cerrar esa fase, sobre `a1502a6` (`docs: mark task 1b-20 as done`). Ambas solo en local hasta que Jefferson decida subirlas.
 - **Deudas que pasan a la siguiente fase** (detalle en "Límites conocidos" de `docs/traspaso.md`): la prueba de humo fuera de la CI; la sesión que no se comparte entre pestañas; recargar con un formulario a medias no avisa; el fallo intermitente del runner de Vitest en local; y las deudas de la API que ya venían de la 1b. `WeatherForecastController` sigue pendiente de borrar.
 **Motivo:** dejar la fase en un punto claro desde el cual desplegar el MVP o seguir con la parte clínica: qué hace la aplicación, cómo se prueba de punta a punta y qué se sabe que falta.
+
+### Limpieza de la plantilla
+- Se borraron `WeatherForecastController` y `WeatherForecast.cs`, que venían de la plantilla de ASP.NET y salían en Swagger. `WebApiRest.http` cambia su única petición (`GET /weatherforecast/`) por `POST /api/auth/login`, con correo y clave en variables de marcador (`change-me`): la clave real se pone solo en local y nunca se sube.
+**Motivo:** que la API publique solo endpoints de CitaDent antes del despliegue del MVP.

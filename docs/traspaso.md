@@ -68,7 +68,6 @@ Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_ap
 ## Siguiente paso
 1. **Hito MVP (despliegue)**, según `docs/plan-de-trabajo.md`: Dockerfile de la API, variables de entorno, base gestionada y CI/CD. Ahí conviene llevar la prueba de humo a la CI (necesita API, base y datos de demostración levantados).
 2. **Fase 1d** (tareas 1d-01 a 1d-07): historia clínica, odontograma (FDI) y notas de la consulta; reglas RN-13 a RN-15.
-3. Primera limpieza pendiente: borrar `WeatherForecastController` y `WeatherForecast.cs`, de la plantilla.
 
 ## Límites conocidos
 - La regla de "al menos un Admin activo" se revisa en Application sin bloqueo: si dos Admins se desactivan o degradan uno al otro al mismo tiempo, podría no quedar ninguno. La siembra del Admin inicial no lo arregla, porque solo actúa si no existe ningún Admin (ni siquiera inactivo); habría que reactivarlo directamente en la base.
