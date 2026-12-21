@@ -1,30 +1,28 @@
-# Consulte https://aka.ms/customizecontainer para aprender a personalizar su contenedor de depuración y cómo Visual Studio usa este Dockerfile para compilar sus imágenes para una depuración más rápida.
+# API image. The build context is Backend/: docker build -f WebApiRest/Dockerfile -t citadent-api .
+# See https://aka.ms/customizecontainer for how Visual Studio uses the "base" stage to debug in a container.
 
-# Esta fase se usa cuando se ejecuta desde VS en modo rápido (valor predeterminado para la configuración de depuración)
+# Runtime only, as the non-root user of the image. HTTPS ends at the hosting's proxy, so only HTTP is served.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 USER $APP_UID
 WORKDIR /app
 EXPOSE 8080
-EXPOSE 8081
 
-
-# Esta fase se usa para compilar el proyecto de servicio
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+
+# Only what the restore needs, so a change in the code reuses the cached packages.
+COPY ["Directory.Build.props", "./"]
+COPY ["Domain/Domain.csproj", "Domain/"]
+COPY ["Application/Application.csproj", "Application/"]
+COPY ["Infrastructure/Infrastructure.csproj", "Infrastructure/"]
 COPY ["WebApiRest/WebApiRest.csproj", "WebApiRest/"]
-RUN dotnet restore "./WebApiRest/WebApiRest.csproj"
+RUN dotnet restore "WebApiRest/WebApiRest.csproj"
+
 COPY . .
-WORKDIR "/src/WebApiRest"
-RUN dotnet build "./WebApiRest.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet publish "WebApiRest/WebApiRest.csproj" --no-restore -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-# Esta fase se usa para publicar el proyecto de servicio que se copiará en la fase final.
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./WebApiRest.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
-
-# Esta fase se usa en producción o cuando se ejecuta desde VS en modo normal (valor predeterminado cuando no se usa la configuración de depuración)
+# Configuration comes from environment variables (see .env.example); the image holds no secrets.
 FROM base AS final
-WORKDIR /app
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "WebApiRest.dll"]

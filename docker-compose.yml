@@ -18,5 +18,28 @@ services:
       timeout: 3s
       retries: 10
 
+  # Opcional: la API en contenedor, como en producción. Solo arranca con "--profile api".
+  # No aplica migraciones: la base ya debe estar migrada.
+  api:
+    profiles: ["api"]
+    build:
+      context: Backend
+      dockerfile: WebApiRest/Dockerfile
+    image: citadent-api
+    container_name: citadent-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${API_DATABASE:-citadent};Username=citadent;Password=${POSTGRES_PASSWORD:-citadent_dev}
+      # Sin valor, la API no arranca y lo dice en su log. No se exige aquí con ":?" porque
+      # también rompería "docker compose up -d", que solo levanta la base.
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-}
+      Seed__Admin__Email: ${SEED_ADMIN_EMAIL:-}
+      Seed__Admin__FullName: ${SEED_ADMIN_FULL_NAME:-}
+      Seed__Admin__Password: ${SEED_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+
 volumes:
   citadent-pgdata:

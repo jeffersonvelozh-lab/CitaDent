@@ -24,6 +24,7 @@
 # Local environment and logs
 **/.env
 **/.env.*
+!**/.env.example
 **/*.log
 
 # Visual Studio and editors

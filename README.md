@@ -28,7 +28,7 @@ CitaDent/
 │  └─ tools/perf/      scripts para medir las consultas de agenda
 ├─ Frontend/           aplicación Angular
 ├─ docs/               reglas de negocio, plan de trabajo, decisiones y traspaso
-└─ docker-compose.yml  PostgreSQL para desarrollo
+└─ docker-compose.yml  PostgreSQL para desarrollo y, opcional, la API en contenedor
 ```
 
 ## Requisitos
@@ -80,6 +80,18 @@ La API queda en `http://localhost:5080` y `http://localhost:5080/health` respond
 En Development, Swagger UI queda en `http://localhost:5080/swagger`. Para probar los endpoints protegidos, llama a `POST /api/auth/login`, copia el `accessToken` y pégalo en **Authorize**.
 
 La cadena de conexión de desarrollo está en `Backend/WebApiRest/appsettings.Development.json` (clave `ConnectionStrings:Default`). En otros entornos se sobreescribe con la variable `ConnectionStrings__Default`.
+
+### La API en contenedor (opcional)
+
+Para probar la imagen que se desplegará, copia `.env.example` como `.env` en la carpeta raíz, pon un valor en `JWT_SIGNING_KEY` (32 bytes o más) y, con la base ya migrada:
+
+```powershell
+docker compose --profile api up -d --build
+```
+
+La API queda en `http://localhost:8080` (`/health` responde `Healthy`). Corre como en producción: sin Swagger ni datos de demostración, y sin aplicar migraciones. Se quita con `docker compose rm -sf api`.
+
+Variables que lee la imagen: `ConnectionStrings__Default` y `Jwt__SigningKey` (obligatorias), y `Seed__Admin__Email`, `Seed__Admin__FullName` y `Seed__Admin__Password` (opcionales, para el primer Admin).
 
 ## Cómo correr el frontend
 

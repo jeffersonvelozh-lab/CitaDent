@@ -21,6 +21,10 @@
 **/obj
 **/secrets.dev.yaml
 **/values.dev.yaml
+# Development settings (local connection string) must not reach the image.
+**/appsettings.Development.json
+Tests
+tools
 LICENSE
 README.md
 !**/.gitignore
