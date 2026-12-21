@@ -467,3 +467,13 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **La imagen se construye desde la raíz del repo**, porque necesita `Backend/` y `Frontend/`; por eso `.dockerignore` pasó a la raíz y el `.csproj` declara `DockerfileContext` para Visual Studio (ese perfil no se probó).
 - **Verificación:** la prueba de humo de Playwright pasó contra el contenedor, con una base temporal y una configuración fuera del repo.
 **Motivo:** la forma más simple de publicar la demo en un hosting gratuito, con una sola dirección que compartir.
+
+### Hosting de la demo (mvp-04)
+- **Render para la aplicación y Neon para la base**, ambos en Virginia. El PostgreSQL gratuito de Render vence a los 30 días; el de Neon es permanente y admite `btree_gist`, que necesitan las restricciones contra cruces.
+- **`render.yaml` describe el servicio** y deja los secretos fuera (`sync: false`); Render genera la clave JWT. El despliegue automático queda apagado hasta `mvp-05`.
+- **La contraseña de demostración es pública a propósito**, para que cualquiera pueda probar la aplicación. Ninguna cuenta de demostración es Admin; la del Admin es privada.
+- **`ASPNETCORE_FORWARDEDHEADERS_ENABLED`** hace que la API reconozca el HTTPS que termina en el proxy de Render, sin cambiar código.
+- **Se usa la conexión directa de Neon**, no la del pooler, porque la API migra al arrancar.
+- **Medido en local con 512 MB y 0.1 CPU:** primer arranque con migración y siembra, 56 s; reinicio, 28 s; login, 3 a 6 s; unos 80 MB de memoria. No se reducen las iteraciones de PBKDF2 para acelerar el login.
+- **Riesgo conocido:** el login no limita los intentos. Conviene una tarea propia.
+**Motivo:** una demo pública gratuita que no caduca, sin secretos en el repositorio.
