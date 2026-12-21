@@ -26,7 +26,7 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 - `dotnet test`: 1191 pruebas (219 de dominio, 336 de Application, 139 de Infrastructure y 497 de la API en `Tests/WebApiRest.Tests`; las de Infrastructure y API necesitan la base del compose y crean una base temporal por clase de pruebas).
 
 ## Frontend
-- Angular 21 en `Frontend/`: componentes standalone, signals, sin zone.js, Angular Material (M3). Desde `Frontend/`: `npm install` y `npm start` (`http://localhost:4200`, con `proxy.conf.json` hacia la API en el 5080).
+- Angular 21 en `Frontend/`: componentes standalone, signals, sin zone.js, Angular Material (M3). Desde `Frontend/`: `npm install` y `npm start` (`http://localhost:4200`, con `proxy.conf.json` hacia la API en el 5080). En producción lo entrega la propia API desde `wwwroot` (ver `FrontendHosting`): `docker compose --profile api up -d --build` lo deja en `http://localhost:8080`.
 - Estructura de `src/app/`: `core/` (sesión y guards, interceptor, errores en español en `errors/error-messages.ts`, formularios, fechas de la clínica), `shared/` (diálogo de confirmación, guard de cambios sin guardar), `layout/shell` (menú por rol, foco al cambiar de página) y `features/` (`agenda`, `patients`, `catalogs` con procedimientos, sillones y odontólogos con su horario, `users` y `auth`).
 - La sesión vive en `sessionStorage`; el interceptor pone el token y, ante un 401, cierra la sesión y lleva al login. Los textos de la interfaz están en español y los códigos de error de la API se traducen en un solo diccionario.
 - Pruebas: `npx ng test --watch=false` (Vitest con jsdom; 485 pruebas) y `npx ng build`. La CI corre las dos.

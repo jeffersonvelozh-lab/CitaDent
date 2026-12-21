@@ -28,7 +28,7 @@ CitaDent/
 │  └─ tools/perf/      scripts para medir las consultas de agenda
 ├─ Frontend/           aplicación Angular
 ├─ docs/               reglas de negocio, plan de trabajo, decisiones y traspaso
-└─ docker-compose.yml  PostgreSQL para desarrollo y, opcional, la API en contenedor
+└─ docker-compose.yml  PostgreSQL para desarrollo y, opcional, la aplicación en contenedor
 ```
 
 ## Requisitos
@@ -81,15 +81,15 @@ En Development, Swagger UI queda en `http://localhost:5080/swagger`. Para probar
 
 La cadena de conexión de desarrollo está en `Backend/WebApiRest/appsettings.Development.json` (clave `ConnectionStrings:Default`). En otros entornos se sobreescribe con la variable `ConnectionStrings__Default`.
 
-### La API en contenedor (opcional)
+### La aplicación en contenedor (opcional)
 
-Para probar la imagen que se desplegará, copia `.env.example` como `.env` en la carpeta raíz, pon un valor en `JWT_SIGNING_KEY` (32 bytes o más) y ejecuta:
+La imagen incluye la API y el frontend compilado, en la misma dirección. Para probarla como se desplegará, copia `.env.example` como `.env` en la carpeta raíz, pon un valor en `JWT_SIGNING_KEY` (32 bytes o más) y ejecuta:
 
 ```powershell
 docker compose --profile api up -d --build
 ```
 
-La API queda en `http://localhost:8080` (`/health` responde `Healthy`). Corre como en producción, sin Swagger. Por defecto no aplica migraciones ni carga datos de demostración; se activan en `.env` con `DATABASE_MIGRATE_ON_STARTUP=true` y `SEED_DEMO_ENABLED=true` (con `SEED_DEMO_PASSWORD`). Se quita con `docker compose rm -sf api`.
+La aplicación queda en `http://localhost:8080` (`/health` responde `Healthy`). Corre como en producción, sin Swagger. Por defecto no aplica migraciones ni carga datos de demostración; se activan en `.env` con `DATABASE_MIGRATE_ON_STARTUP=true` y `SEED_DEMO_ENABLED=true` (con `SEED_DEMO_PASSWORD`). Se quita con `docker compose rm -sf api`.
 
 Variables que lee la imagen: `ConnectionStrings__Default` y `Jwt__SigningKey` (obligatorias), y estas opcionales:
 

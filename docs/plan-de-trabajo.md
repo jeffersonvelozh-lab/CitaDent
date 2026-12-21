@@ -102,7 +102,7 @@ Objetivo: la aplicación publicada en un hosting gratuito, con datos ficticios. 
 
 - `[x] mvp-01` **API en contenedor.** Dockerfile de la API y configuración por variables de entorno. CA: el contenedor arranca en local contra la base del compose y `/health` responde; ningún secreto queda en la imagen ni en el repo.
 - `[x] mvp-02` **Migraciones y datos de demostración fuera de Development.** Hoy la siembra de demostración solo corre en Development. CA: una base vacía queda lista para usar y reiniciar no duplica nada.
-- `[ ] mvp-03` **Frontend para producción.** URL de la API, rutas de Angular al recargar y CORS o mismo dominio. CA: el build de producción funciona contra el contenedor de la API.
+- `[x] mvp-03` **Frontend para producción.** URL de la API, rutas de Angular al recargar y CORS o mismo dominio. CA: el build de producción funciona contra el contenedor de la API.
 - `[ ] mvp-04` **Primer despliegue.** Elegir el hosting, crear los servicios y la base gestionada, y publicar. CA: se puede iniciar sesión y agendar una cita desde la URL pública.
 - `[ ] mvp-05` **Despliegue automático y cierre.** Publicación desde `main`, prueba de humo de Playwright en la CI, README y `docs/traspaso.md`. CA: un cambio en `main` con la CI en verde se publica solo.
 

@@ -18,13 +18,13 @@ services:
       timeout: 3s
       retries: 10
 
-  # Opcional: la API en contenedor, como en producción. Solo arranca con "--profile api".
+  # Opcional: la API en contenedor con el frontend compilado, como en producción. Solo arranca con "--profile api".
   # Solo aplica migraciones y carga datos de demostración si se le pide en el .env.
   api:
     profiles: ["api"]
     build:
-      context: Backend
-      dockerfile: WebApiRest/Dockerfile
+      context: .
+      dockerfile: Backend/WebApiRest/Dockerfile
     image: citadent-api
     container_name: citadent-api
     depends_on:

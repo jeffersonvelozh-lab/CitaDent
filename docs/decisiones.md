@@ -457,3 +457,13 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **`StartupOptions` lee y valida las opciones antes de tocar la base**: un valor distinto de `true` o `false` detiene el arranque sin cambiar nada. Vacío equivale a no configurado, porque Docker Compose pasa así las variables sin valor.
 - En el primer arranque sobre una base vacía, EF Core escribe un `fail` en el log al buscar la tabla `__EFMigrationsHistory`, que aún no existe. Es esperado y no se repite.
 **Motivo:** que una base recién creada en el hosting quede lista para la demo con solo configurar variables, sin arriesgar una base con datos.
+
+### Frontend para producción (mvp-03)
+- **La API entrega el Angular compilado**, en vez de publicarlo aparte: una sola dirección, un solo servicio y sin CORS. A cambio, un cambio solo del frontend obliga a publicar la imagen completa, y la pantalla no carga si la API está dormida.
+- **No cambió código del frontend**: ya llamaba a `/api` sin dominio.
+- **Toda ruta fuera de `/api` que no sea un archivo devuelve `index.html` sin pedir token** (`FrontendHosting`), para que recargar o compartir una pantalla funcione. Una ruta inexistente de `/api` responde 401 o 404 como antes, nunca la página.
+- **Caché:** `index.html` se revalida siempre (`no-cache`); los archivos con versión en el nombre se guardan un año.
+- **Sin `wwwroot/index.html`, la API se comporta como antes.** Es el caso en desarrollo, donde se sigue usando `ng serve`.
+- **La imagen se construye desde la raíz del repo**, porque necesita `Backend/` y `Frontend/`; por eso `.dockerignore` pasó a la raíz y el `.csproj` declara `DockerfileContext` para Visual Studio (ese perfil no se probó).
+- **Verificación:** la prueba de humo de Playwright pasó contra el contenedor, con una base temporal y una configuración fuera del repo.
+**Motivo:** la forma más simple de publicar la demo en un hosting gratuito, con una sola dirección que compartir.
