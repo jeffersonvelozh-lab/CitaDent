@@ -97,7 +97,14 @@ Objetivo: interfaz en español para Recepción, Odontólogo y Admin.
 - `[x] 1c-10a` **Prueba de humo y capturas (Playwright):** sobre una base aparte (`citadent_e2e`) que se recrea en cada corrida con los datos de demostración. Recepción registra un paciente, agenda y cancela una cita; Admin abre Catálogos y Usuarios. Las capturas del README quedan en `docs/capturas/`. CA: `npm run e2e` en verde; la base de desarrollo no se toca.
 - `[x] 1c-10b` **Cierre de fase:** trabajo `frontend` en la CI (`ng test` y `ng build`), README (frontend, capturas, estado), `docs/traspaso.md`, entrada de cierre en `docs/decisiones.md` y etiqueta `fase-1c` (local).
 
-**Hito: MVP.** Cuando 1c esté cerrada, desplegar en hosting gratuito (tarea de despliegue: Dockerfile de API, variables de entorno, base gestionada, CI/CD).
+## Hito MVP: despliegue
+Objetivo: la aplicación publicada en un hosting gratuito, con datos ficticios. El proveedor se elige después de `mvp-01`.
+
+- `[x] mvp-01` **API en contenedor.** Dockerfile de la API y configuración por variables de entorno. CA: el contenedor arranca en local contra la base del compose y `/health` responde; ningún secreto queda en la imagen ni en el repo.
+- `[ ] mvp-02` **Migraciones y datos de demostración fuera de Development.** Hoy la siembra de demostración solo corre en Development. CA: una base vacía queda lista para usar y reiniciar no duplica nada.
+- `[ ] mvp-03` **Frontend para producción.** URL de la API, rutas de Angular al recargar y CORS o mismo dominio. CA: el build de producción funciona contra el contenedor de la API.
+- `[ ] mvp-04` **Primer despliegue.** Elegir el hosting, crear los servicios y la base gestionada, y publicar. CA: se puede iniciar sesión y agendar una cita desde la URL pública.
+- `[ ] mvp-05` **Despliegue automático y cierre.** Publicación desde `main`, prueba de humo de Playwright en la CI, README y `docs/traspaso.md`. CA: un cambio en `main` con la CI en verde se publica solo.
 
 ---
 

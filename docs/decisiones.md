@@ -439,3 +439,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 ### Limpieza de la plantilla
 - Se borraron `WeatherForecastController` y `WeatherForecast.cs`, que venían de la plantilla de ASP.NET y salían en Swagger. `WebApiRest.http` cambia su única petición (`GET /weatherforecast/`) por `POST /api/auth/login`, con correo y clave en variables de marcador (`change-me`): la clave real se pone solo en local y nunca se sube.
 **Motivo:** que la API publique solo endpoints de CitaDent antes del despliegue del MVP.
+
+### API en contenedor (mvp-01)
+- El hito MVP se dividió en cinco tareas (`mvp-01` a `mvp-05`). El hosting se elige después de tener la imagen, que sirve para casi cualquier proveedor.
+- **Se corrigió el Dockerfile de la plantilla de Visual Studio.** Copia los cuatro `.csproj` y `Directory.Build.props` antes de restaurar, para reutilizar los paquetes en caché, y publica en un solo paso. Conserva la fase `base` (la usa Visual Studio) y el usuario sin privilegios. Solo expone el 8080: el HTTPS lo pondrá el hosting.
+- **`appsettings.Development.json` ya no entra en la imagen** (`.dockerignore`), ni `Tests/` ni `tools/`. Toda la configuración propia del entorno llega por variables; sin `Jwt__SigningKey` la API no arranca.
+- **El servicio `api` del compose usa el perfil `api`**, así que `docker compose up -d` sigue levantando solo la base. La clave JWT no se marca como obligatoria en el compose porque Docker la exigiría también para levantar solo la base. El puerto 8080 solo se abre en `127.0.0.1`.
+- **`.env.example` entra al repo** (antes git lo ignoraba); `.env` sigue ignorado.
+- **Pendiente para `mvp-04`:** la API avisa que no conoce el puerto HTTPS para redirigir. No afecta en local; detrás del proxy del hosting habrá que revisar las cabeceras reenviadas.
+**Motivo:** tener una imagen sin secretos, probada en local, antes de elegir dónde publicarla.
