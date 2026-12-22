@@ -80,6 +80,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # dotnet ef reads the project without restoring it, so a clean runner needs this first.
+      - name: Restore the API
+        working-directory: Backend
+        run: dotnet restore
+
       # start-api.mjs drops and recreates the e2e database with it.
       - name: Install dotnet-ef
         run: dotnet tool install --global dotnet-ef --version "10.*"
