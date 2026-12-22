@@ -477,3 +477,10 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Medido en local con 512 MB y 0.1 CPU:** primer arranque con migración y siembra, 56 s; reinicio, 28 s; login, 3 a 6 s; unos 80 MB de memoria. No se reducen las iteraciones de PBKDF2 para acelerar el login.
 - **Riesgo conocido:** el login no limita los intentos. Conviene una tarea propia.
 **Motivo:** una demo pública gratuita que no caduca, sin secretos en el repositorio.
+
+### Publicación automática (mvp-05a)
+- **Render publica `main` con `autoDeployTrigger: checksPass`**: espera a que pasen todos los checks de GitHub del commit. Se descartó un deploy hook llamado desde Actions porque obliga a guardar la URL del hook como secreto en GitHub y a mantener un paso más en la CI.
+- **La prueba de humo de Playwright corre en la CI** (trabajo `e2e`) igual que en local: PostgreSQL de servicio en el puerto 5433, `dotnet-ef` para recrear `citadent_e2e`, la API y `ng serve` levantados por `playwright.config.ts`. Si falla, el informe y las trazas quedan como artefacto 7 días.
+- **Los trabajos corren en paralelo**, sin `needs:`: `checksPass` ya espera a todos.
+- **Límite:** la prueba corre contra `ng serve` y no contra la imagen de Docker que publica Render; un fallo propio de la imagen (por ejemplo, del Dockerfile) solo se ve en el despliegue, que en ese caso no reemplaza la versión anterior.
+**Motivo:** que un cambio en `main` se publique solo, y nunca con la CI en rojo.

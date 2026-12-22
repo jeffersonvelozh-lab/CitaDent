@@ -10,8 +10,8 @@ services:
     dockerContext: .
     dockerfilePath: ./Backend/WebApiRest/Dockerfile
     healthCheckPath: /health
-    # Quoted: a bare off is a boolean in YAML. Deploys are manual until mvp-05.
-    autoDeployTrigger: "off"
+    # Every commit on main is published once all its GitHub checks pass (the CI, Playwright included).
+    autoDeployTrigger: checksPass
     envVars:
       - key: ConnectionStrings__Default
         sync: false

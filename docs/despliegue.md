@@ -29,7 +29,12 @@ Host=HOST;Database=BASE;Username=USUARIO;Password=CLAVE;SSL Mode=VerifyFull
 
 La clave JWT la genera Render. Confirma que el plan diga **Free** antes de crear el servicio. Si no empieza a publicar solo, usa **Manual Deploy**.
 
-## 4. Comprobar
+## 4. Publicaciones siguientes
+Cada commit que llega a `main` se publica solo cuando todos sus checks de GitHub pasan (`autoDeployTrigger: checksPass`): backend, frontend y la prueba de humo de Playwright. Si alguno falla, Render no publica y la demo sigue con la versión anterior.
+
+Render aplica los cambios de `render.yaml` solo si el Blueprint tiene activa la sincronización automática (**Blueprints >** el de CitaDent). Si no la tiene, usa **Manual Sync** después del merge.
+
+## 5. Comprobar
 - `https://<servicio>.onrender.com/health` responde `Healthy`.
 - `recepcion.demo@citadent.test` inicia sesión con la contraseña de demostración de `render.yaml`, agenda y cancela una cita.
 - Recargar `/pacientes` mantiene la pantalla.
