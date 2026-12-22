@@ -2,6 +2,8 @@
 
 La aplicación corre en Render (contenedor, plan gratuito) y la base en Neon (PostgreSQL 17, plan gratuito). El servicio está descrito en `render.yaml`. Ningún secreto va en el repositorio.
 
+URL pública: https://citadent-4zuj.onrender.com
+
 ## 1. Código en `main`
 Render publica desde `main`. Sube `backend-desarrollo`, abre el PR hacia `main` y fusiónalo con la CI en verde.
 
@@ -38,6 +40,7 @@ Mira **Logs** en Render:
 
 | Mensaje | Causa |
 | --- | --- |
+| `open Dockerfile: no such file or directory` | el servicio se creó con **New > Web Service** y no lee `render.yaml`; bórralo y créalo con **New > Blueprint** |
 | `Format of the initialization string` | se pegó la dirección `postgresql://` sin convertir |
 | `password authentication failed` | usuario o clave de Neon incorrectos |
 | `Invalid Seed:Admin configuration` | correo inválido o contraseña de menos de 12 caracteres |
