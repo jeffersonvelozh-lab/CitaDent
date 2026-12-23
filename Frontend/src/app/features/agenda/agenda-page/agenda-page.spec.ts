@@ -193,12 +193,13 @@ describe('AgendaPage', () => {
 
     const input = element().querySelector<HTMLInputElement>('input[type="date"]')!;
     expect(input.value).toBe(today);
-    input.value = '2027-01-04';
+    // A past day: the page drops `fecha` when the day is today, so a future one fails on that date.
+    input.value = '2025-01-06';
     input.dispatchEvent(new Event('change'));
     await settle();
 
-    expect(url()).toBe('/agenda?fecha=2027-01-04');
-    expect(agendaRequest().request.params.get('to')).toBe('2027-01-04');
+    expect(url()).toBe('/agenda?fecha=2025-01-06');
+    expect(agendaRequest().request.params.get('to')).toBe('2025-01-06');
   });
 
   it('falls back to today when the day in the URL is not valid', async () => {
@@ -477,25 +478,26 @@ describe('AgendaPage', () => {
     });
 
     it('moves a week at a time and keeps the view in the URL', async () => {
-      await open('Reception', '/agenda?vista=semana&fecha=2026-12-16');
+      // Past weeks: the page drops `fecha` when the day is today, so none of them may ever be today.
+      await open('Reception', '/agenda?vista=semana&fecha=2025-06-11');
       await respond([]);
 
       button('Siguiente ›').click();
       await settle();
-      expect(url()).toBe('/agenda?vista=semana&fecha=2026-12-23');
-      expect(agendaRequest().request.params.get('from')).toBe('2026-12-21');
+      expect(url()).toBe('/agenda?vista=semana&fecha=2025-06-18');
+      expect(agendaRequest().request.params.get('from')).toBe('2025-06-16');
 
       button('‹ Anterior').click();
       await settle();
-      expect(url()).toBe('/agenda?vista=semana&fecha=2026-12-16');
+      expect(url()).toBe('/agenda?vista=semana&fecha=2025-06-11');
       await respond([]);
 
       button('‹ Anterior').click();
       await settle();
-      expect(url()).toBe('/agenda?vista=semana&fecha=2026-12-09');
+      expect(url()).toBe('/agenda?vista=semana&fecha=2025-06-04');
       const request = agendaRequest();
-      expect(request.request.params.get('from')).toBe('2026-12-07');
-      expect(request.request.params.get('to')).toBe('2026-12-13');
+      expect(request.request.params.get('from')).toBe('2025-06-02');
+      expect(request.request.params.get('to')).toBe('2025-06-08');
     });
 
     it("disables 'Hoy' while the week on screen holds today", async () => {
