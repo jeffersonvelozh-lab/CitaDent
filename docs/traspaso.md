@@ -1,7 +1,7 @@
 # CitaDent: documento de traspaso
 
-> Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent después de la Fase 1c".
-> Última actualización: 2026-12-18, fin de la Fase 1c.
+> Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent después del hito MVP".
+> Última actualización: 2026-12-23, fin del hito MVP (despliegue).
 
 ## Qué es
 Aplicación web para un consultorio odontológico. Proyecto de portafolio (reinicio de MediCita). Autor: Jefferson (Ecuador; stack .NET/C#, Angular, SQL Server, TypeScript; aprendiendo Java).
@@ -10,7 +10,7 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 - .NET 10 + Angular + PostgreSQL 17 (EF Core 10 + Npgsql + EFCore.NamingConventions snake_case).
 - Arquitectura hexagonal: Domain (sin dependencias) ← Application ← Infrastructure; WebApiRest referencia Application + Infrastructure.
 - Código y base de datos en inglés; interfaz en español.
-- MVP: un procedimiento por cita. Despliegue local con Docker hasta tener el MVP; luego hosting gratuito.
+- MVP: un procedimiento por cita. Demo publicada en Render (contenedor, plan gratuito) con la base en Neon (PostgreSQL 17).
 - El modelo soporta N dentistas y N sillones; el demo siembra 3 dentistas y 2 sillones.
 - Metodología: Scrum/Kanban ligero, iteraciones de 1 semana, cortes verticales, pruebas de dominio primero, rama por historia, commits convencionales, CI, bitácora en docs/decisiones.md.
 
@@ -23,14 +23,21 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 - Endpoints disponibles: `POST /api/auth/login` (anónimo); `/api/procedures` (GET para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin). `/api/patients` (`GET` con `term`, `includeInactive`, `page` y `pageSize`, y `GET /{id}`, para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin y Reception; no hay DELETE, RN-11). `/api/chairs` (GET con `includeInactive` y `GET /{id}` para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin; no hay DELETE). `/api/dentists` (GET con `includeInactive` y `GET /{id}`, con el horario, para cualquier rol; `POST` crea el odontólogo y su usuario, `PUT /{id}` edita nombre, apellido, licencia y especialidad (y el nombre completo de su usuario), `PUT /{id}/schedule` reemplaza el horario con un arreglo `[{ day, start, end }]` y `POST /{id}/activate|deactivate` activa o desactiva al odontólogo junto con su usuario; todos solo Admin; no hay DELETE). `/api/schedule-blocks` (`GET` con `from` y `to` obligatorios, días de la clínica en `yyyy-MM-dd`, ambos incluidos y máximo 366 días, más `dentistId` e `includeClinicWide` (por defecto true), y `GET /{id}`, para cualquier rol; `POST` con `{ dentistId, startsAt, endsAt, reason }`, donde `dentistId` nulo bloquea toda la clínica, y `DELETE /{id}`, para Admin y Recepción; responde los instantes en UTC). `/api/appointments` (`GET` con `from` y `to` obligatorios, días de la clínica en `yyyy-MM-dd`, ambos incluidos y máximo 31 días, más `dentistId`, para cualquier rol: la agenda en todos los estados, ordenada por inicio, con los nombres de paciente, odontólogo, sillón y procedimiento; `GET /availability` con `dentistId`, `procedureId` y `day` (día de la clínica en `yyyy-MM-dd`), los tres obligatorios, para cualquier rol: los inicios libres cada 15 minutos como `{ startsAt, endsAt, freeChairs: [{ id, name }] }`, sin horas pasadas (lista vacía si no hay; 400 si el odontólogo o el procedimiento no existe o está inactivo); `POST` con `{ patientId, dentistId, chairId, procedureId, startsAt }` para Admin y Recepción: el fin lo da el procedimiento y quien agenda sale del token; `GET /{id}` para cualquier rol; `POST /{id}/cancel` con `{ reason }` y `POST /{id}/no-show` para Admin y Recepción; `POST /{id}/complete` para Admin y el odontólogo asignado (otro odontólogo recibe 403 `RN-09`); se cancela solo antes del inicio y se completa o marca inasistencia solo desde el inicio (400); RN-02, RN-03, RN-05 y RN-07 responden 409, RN-06 y RN-08 responden 422). `/api/users`, todo solo Admin: `GET` (`includeInactive` y `role` por nombre), `GET /{id}`, `POST` (cuentas de Recepción y Admin), `PUT /{id}/email`, `PUT /{id}/full-name` (no para cuentas de odontólogos), `PUT /{id}/password` (204), `PUT /{id}/role` (solo Admin ↔ Recepción) y `POST /{id}/activate|deactivate` (no para cuentas de odontólogos); nunca devuelve el hash, no hay DELETE y quitar o desactivar al último Admin activo da 409 `LAST-ADMIN`. Los enums viajan como texto, y los instantes (`DateTimeOffset`) deben llevar desfase (`-05:00` o `Z`): sin él la API responde 400.
 - `dotnet ef` se ejecuta desde `Backend/` con `--project Infrastructure --startup-project WebApiRest`.
 - Documentación de la API (solo en Development): Swagger UI en `/swagger` y el documento en `/openapi/v1.json`. Para probar endpoints protegidos: `POST /api/auth/login`, copiar el `accessToken` y pegarlo en **Authorize** (sin escribir `Bearer`).
-- `dotnet test`: 1191 pruebas (219 de dominio, 336 de Application, 139 de Infrastructure y 497 de la API en `Tests/WebApiRest.Tests`; las de Infrastructure y API necesitan la base del compose y crean una base temporal por clase de pruebas).
+- `dotnet test`: 1215 pruebas (219 de dominio, 336 de Application, 139 de Infrastructure y 521 de la API en `Tests/WebApiRest.Tests`; las de Infrastructure y API necesitan la base del compose y crean una base temporal por clase de pruebas).
 
 ## Frontend
 - Angular 21 en `Frontend/`: componentes standalone, signals, sin zone.js, Angular Material (M3). Desde `Frontend/`: `npm install` y `npm start` (`http://localhost:4200`, con `proxy.conf.json` hacia la API en el 5080). En producción lo entrega la propia API desde `wwwroot` (ver `FrontendHosting`): `docker compose --profile api up -d --build` lo deja en `http://localhost:8080`.
 - Estructura de `src/app/`: `core/` (sesión y guards, interceptor, errores en español en `errors/error-messages.ts`, formularios, fechas de la clínica), `shared/` (diálogo de confirmación, guard de cambios sin guardar), `layout/shell` (menú por rol, foco al cambiar de página) y `features/` (`agenda`, `patients`, `catalogs` con procedimientos, sillones y odontólogos con su horario, `users` y `auth`).
 - La sesión vive en `sessionStorage`; el interceptor pone el token y, ante un 401, cierra la sesión y lleva al login. Los textos de la interfaz están en español y los códigos de error de la API se traducen en un solo diccionario.
 - Pruebas: `npx ng test --watch=false` (Vitest con jsdom; 485 pruebas) y `npx ng build`. La CI corre las dos.
-- Prueba de humo (Playwright): `npx playwright install chromium` una vez y `npm run e2e`, con Docker levantado. Usa la base `citadent_e2e`, que se recrea en cada corrida con los datos de demostración (API en el 5081 y aplicación en el 4201); la base de desarrollo no se toca. `npm run capturas` regenera `docs/capturas/`. No corre en la CI.
+- Prueba de humo (Playwright): `npx playwright install chromium` una vez y `npm run e2e`, con Docker levantado. Usa la base `citadent_e2e`, que se recrea en cada corrida con los datos de demostración (API en el 5081 y aplicación en el 4201); la base de desarrollo no se toca. `npm run capturas` regenera `docs/capturas/`. También corre en la CI (trabajo `e2e`).
+
+## Despliegue
+- Demo: https://citadent-4zuj.onrender.com. Cuentas de demostración en el README (contraseña pública a propósito; el Admin es privado).
+- Render corre la imagen de `Backend/WebApiRest/Dockerfile` (API más el Angular compilado) según `render.yaml`; la base está en Neon, con la conexión directa (sin pooler). La API migra y siembra al arrancar (`Database__MigrateOnStartup`, `Seed__Demo__Enabled`).
+- Los secretos (cadena de conexión, clave JWT y datos del Admin) solo viven en Render; nunca en el repo.
+- Publicación automática: `autoDeployTrigger: checksPass` publica cada commit de `main` cuando pasan todos los checks de GitHub (`backend`, `frontend` y `e2e`).
+- Pasos, comprobaciones y errores frecuentes: `docs/despliegue.md`.
 
 ## Estructura (Backend)
 - `Domain/`: Common (Entity, DomainException, TimeRange, Guard), Procedures, Patients (EcuadorianId), Scheduling (Dentist, WorkingHours, Chair, ScheduleBlock), Appointments (Appointment, AppointmentStatus, SchedulingContext).
@@ -62,12 +69,13 @@ Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_ap
 - Fase 1a (dominio + BD): hecha.
 - Fase 1b (API + JWT con roles Reception/Dentist/Admin): hecha. Resumen y deudas en la entrada "Cierre de la Fase 1b" de `docs/decisiones.md`.
 - **Fase 1c (pantallas Angular): hecha.** Resumen y deudas en la entrada "Cierre de la Fase 1c" de `docs/decisiones.md`.
-- Siguiente: el hito MVP (despliegue en hosting gratuito) y la Fase 1d (clínico/odontograma); el orden lo decide Jefferson.
+- **Hito MVP (despliegue): hecho.** Resumen y deudas en la entrada "Cierre del hito MVP" de `docs/decisiones.md`.
+- Siguiente: Fase 1d (clínico/odontograma).
 - Fase 2: planes de tratamiento, pagos, adjuntos, recordatorios.
 
 ## Siguiente paso
-1. **Hito MVP (despliegue)**, según `docs/plan-de-trabajo.md`: Dockerfile de la API, variables de entorno, base gestionada y CI/CD. Ahí conviene llevar la prueba de humo a la CI (necesita API, base y datos de demostración levantados).
-2. **Fase 1d** (tareas 1d-01 a 1d-07): historia clínica, odontograma (FDI) y notas de la consulta; reglas RN-13 a RN-15.
+1. **Fase 1d** (tareas 1d-01 a 1d-07): historia clínica, odontograma (FDI) y notas de la consulta; reglas RN-13 a RN-15.
+2. Tareas sueltas que conviene planificar: fijar el SDK con `global.json` y limitar los intentos de login (ver "Límites conocidos").
 
 ## Límites conocidos
 - La regla de "al menos un Admin activo" se revisa en Application sin bloqueo: si dos Admins se desactivan o degradan uno al otro al mismo tiempo, podría no quedar ninguno. La siembra del Admin inicial no lo arregla, porque solo actúa si no existe ningún Admin (ni siquiera inactivo); habría que reactivarlo directamente en la base.
@@ -85,7 +93,13 @@ Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_ap
 - Testcontainers no se usa (base temporal sobre el compose).
 - Frontend: la sesión vive en `sessionStorage`, así que abrir otra pestaña pide iniciar sesión otra vez. Recargar o cerrar la pestaña con un formulario a medias no avisa (el aviso de cambios sin guardar cubre solo la navegación dentro de la aplicación).
 - Frontend: `ng test` a veces falla entero con "Vitest failed to find the runner" antes de correr una sola prueba; la corrida siguiente pasa. Parece del entorno local; si aparece en la CI, revisarlo en una tarea propia.
-- La prueba de humo de Playwright y las capturas solo corren en local (Docker y `dotnet-ef`); no están en la CI.
+- Las capturas (`npm run capturas`) solo se generan en local.
+- La CI compila con el SDK de .NET más nuevo del runner (hoy el 11), no con el 10 local, porque el repo no tiene `global.json`.
+- El login no limita los intentos.
+- La prueba de humo de la CI corre contra `ng serve`, no contra la imagen de Docker que publica Render: un fallo propio de la imagen solo se ve al desplegar (Render mantiene la versión anterior).
+- No se probó a propósito que una CI en rojo detenga la publicación; se confía en cómo funciona `checksPass`.
+- Con la contraseña pública, cualquiera puede cambiar los datos de la demo, y no hay un reinicio automático: para volver a empezar hay que vaciar la base de Neon y reiniciar el servicio.
+- Plan gratuito: el servicio se duerme tras 15 minutos sin visitas y tarda cerca de un minuto en despertar; el login tarda unos 3 segundos con 0.1 CPU.
 - La búsqueda de pacientes distingue tildes ("perez" no encuentra "Pérez") y no tiene índice de texto: ignorar tildes requiere `unaccent` y acelerarla `pg_trgm`, ambas con migración.
 
 ## Cómo trabajamos
