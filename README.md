@@ -4,6 +4,25 @@ Aplicación web para la gestión de un consultorio odontológico: pacientes, age
 
 Proyecto de portafolio. Los datos de pacientes que se usen en la demo son ficticios.
 
+## Demo en línea
+
+**https://citadent-4zuj.onrender.com**
+
+Todas las cuentas de demostración usan la contraseña `CitaDent-Demo-2026`:
+
+| Cuenta | Rol |
+| --- | --- |
+| `recepcion.demo@citadent.test` | Recepción: pacientes, agendar, cancelar e inasistencia |
+| `valeria.demo@citadent.test` | Odontóloga |
+| `andres.demo@citadent.test` | Odontólogo |
+| `lucia.demo@citadent.test` | Odontóloga |
+
+- Corre en un plan gratuito: si nadie la visitó en los últimos 15 minutos, la primera carga tarda cerca de un minuto.
+- Los datos son ficticios y compartidos con quien pruebe la demo: no escribas datos reales.
+- No hay una cuenta de Admin pública.
+
+Cómo está publicada: [docs/despliegue.md](docs/despliegue.md).
+
 ## Stack
 
 | Capa | Tecnología |
@@ -168,7 +187,7 @@ npm run capturas   # regenera las imágenes de docs/capturas/
 
 Corre contra una base aparte, `citadent_e2e`, que se borra y se vuelve a crear con los datos de demostración en cada corrida; la base de desarrollo no se toca. Levanta la API en el puerto 5081 y la aplicación en el 4201, así que no choca con lo que tengas corriendo en el 5080 y el 4200. Necesita `dotnet-ef`.
 
-La CI (GitHub Actions) corre en cada PR: compila el backend en Release y corre sus pruebas, y corre las pruebas unitarias y el build del frontend. La prueba de humo no está en la CI.
+La CI (GitHub Actions) corre en cada PR y en cada cambio de `main`: compila el backend en Release y corre sus pruebas, corre las pruebas unitarias y el build del frontend, y corre la prueba de humo de Playwright. Render publica `main` solo cuando todo eso está en verde ([docs/despliegue.md](docs/despliegue.md)).
 
 ## Estado
 
@@ -176,6 +195,7 @@ La CI (GitHub Actions) corre en cada PR: compila el backend en Release y corre s
 - [x] Fase 1a: dominio de agenda, pacientes y catálogo, con PostgreSQL y restricciones contra cruces
 - [x] Fase 1b: API REST con JWT y roles, agenda, disponibilidad, Swagger y datos de demostración
 - [x] Fase 1c: pantallas Angular (agenda, agendar y acciones sobre la cita, pacientes, catálogos, horario de odontólogos y usuarios)
+- [x] Hito MVP: demo en Render y Neon, con publicación automática desde `main`
 - [ ] Fase 1d: historia clínica y odontograma
 - [ ] Fase 2: planes de tratamiento, abonos, adjuntos y recordatorios
 

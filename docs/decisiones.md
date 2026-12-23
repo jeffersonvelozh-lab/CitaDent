@@ -484,3 +484,13 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Los trabajos corren en paralelo**, sin `needs:`: `checksPass` ya espera a todos.
 - **Límite:** la prueba corre contra `ng serve` y no contra la imagen de Docker que publica Render; un fallo propio de la imagen (por ejemplo, del Dockerfile) solo se ve en el despliegue, que en ese caso no reemplaza la versión anterior.
 **Motivo:** que un cambio en `main` se publique solo, y nunca con la CI en rojo.
+
+### Cierre del hito MVP (mvp-05b)
+- **Qué quedó:** la demo pública en https://citadent-4zuj.onrender.com (Render, contenedor con la API y el Angular compilado) con la base en Neon. Migra y siembra al arrancar, sin secretos en el repo, y se publica sola desde `main` cuando la CI (backend, frontend y la prueba de humo de Playwright) está en verde.
+- **Primer despliegue:** falló con `open Dockerfile: no such file or directory` porque el servicio se había creado como Web Service, que no lee `render.yaml`. Se creó de nuevo como Blueprint; quedó en la tabla de errores de `docs/despliegue.md`.
+- **Primera corrida del trabajo `e2e`:** falló con `NETSDK1004` porque `dotnet ef` no restaura los paquetes y el runner no tiene `obj/`. Se agregó `dotnet restore` antes; se reprodujo y se comprobó en una copia limpia del repo.
+- **Pruebas que dependían de la fecha:** dos pruebas de `agenda-page.spec.ts` esperaban `fecha` en la URL para días futuros fijos, pero la página la quita cuando el día es hoy: fallaron el 2026-12-23 y habrían fallado el 2027-01-04. Ahora usan días pasados. Como la primera dejaba una petición abierta, las demás pruebas caían en cadena con "Cannot configure the test module". El arreglo se hizo en `backend-desarrollo` por rapidez, aunque es del frontend.
+- **Verificación al cierre:** 1215 pruebas del backend, 485 del frontend y la prueba de humo, en verde en local y en la CI; el merge del PR #13 se publicó solo (Auto-Deploy de `8a02585`) y `/health` responde `Healthy`.
+- **Etiqueta:** `mvp` (anotada) en el commit de cierre, solo en local hasta que Jefferson decida subirla.
+- **Deudas** (detalle en "Límites conocidos" de `docs/traspaso.md`): fijar el SDK con `global.json`, limitar los intentos de login, la prueba de humo que no usa la imagen de Docker, la publicación con la CI en rojo sin probar y la demo sin reinicio automático de datos.
+**Motivo:** dejar el MVP publicado y documentado, con un camino claro hacia la Fase 1d.

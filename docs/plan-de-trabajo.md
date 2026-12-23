@@ -105,7 +105,7 @@ Objetivo: la aplicación publicada en un hosting gratuito, con datos ficticios. 
 - `[x] mvp-03` **Frontend para producción.** URL de la API, rutas de Angular al recargar y CORS o mismo dominio. CA: el build de producción funciona contra el contenedor de la API.
 - `[x] mvp-04` **Primer despliegue.** Elegir el hosting, crear los servicios y la base gestionada, y publicar. CA: se puede iniciar sesión y agendar una cita desde la URL pública.
 - `[X] mvp-05a` **Prueba de humo en la CI y publicación automática.** Trabajo `e2e` de Playwright en la CI y `autoDeployTrigger: checksPass` en `render.yaml`. CA: un cambio en `main` con la CI en verde se publica solo; con la CI en rojo, no.
-- `[ ] mvp-05b` **Cierre del hito.** README (estado, enlace a la demo y cuentas de prueba), `docs/traspaso.md` y entrada de cierre en `docs/decisiones.md`.
+- `[x] mvp-05b` **Cierre del hito.** README (estado, enlace a la demo y cuentas de prueba), `docs/traspaso.md` y entrada de cierre en `docs/decisiones.md`.
 
 ---
 
