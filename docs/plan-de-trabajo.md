@@ -112,7 +112,7 @@ Objetivo: la aplicación publicada en un hosting gratuito, con datos ficticios. 
 ## Fase 1d: Clínico y odontograma
 Reglas RN-13 a RN-15 (ver `docs/reglas-de-negocio.md`).
 
-- `[ ] 1d-01` Dominio de la historia clínica del paciente y sus notas.
+- `[x] 1d-01` **Dominio de la historia clínica del paciente y sus notas.** `MedicalHistory` (una por paciente: tipo de sangre `BloodType`, alergias, antecedentes, medicamentos actuales y observaciones, todos opcionales; `Update` reemplaza todo y si falla no cambia nada) y `ClinicalNote` (paciente, odontólogo, texto obligatorio y momento en UTC pasado como parámetro; solo se agregan, no se editan). CA: pruebas de dominio de creación, validación y actualización sin cambios parciales.
 - `[ ] 1d-02` Dominio del odontograma (piezas dentales con numeración FDI y estado por superficie).
 - `[ ] 1d-03` Persistencia y migración.
 - `[ ] 1d-04` Casos de uso y endpoints; permisos (Odontólogo escribe, Recepción solo lee lo permitido).

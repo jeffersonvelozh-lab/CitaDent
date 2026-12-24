@@ -494,3 +494,10 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Etiqueta:** `mvp` (anotada) en el commit de cierre, solo en local hasta que Jefferson decida subirla.
 - **Deudas** (detalle en "Límites conocidos" de `docs/traspaso.md`): fijar el SDK con `global.json`, limitar los intentos de login, la prueba de humo que no usa la imagen de Docker, la publicación con la CI en rojo sin probar y la demo sin reinicio automático de datos.
 **Motivo:** dejar el MVP publicado y documentado, con un camino claro hacia la Fase 1d.
+
+### Historia clínica y notas: dominio (1d-01)
+- **`MedicalHistory` y `ClinicalNote` son entidades aparte, cada una con `PatientId`**, en `Domain/Clinical`, y no una colección de notas dentro de la historia: se guardan y se consultan por separado, y en la 1d-06 la nota se podrá ligar a la cita sin cargar la historia.
+- **Una historia por paciente**, con todos los campos opcionales: tipo de sangre (`BloodType`, enum de A+ a O−, `byte` desde 1, como `DocumentType`), alergias, antecedentes médicos, medicamentos actuales y observaciones, cada texto de hasta 1000 caracteres. `Update` reemplaza la historia completa (un texto vacío borra el campo) y, como `Patient.Update`, valida todo antes de asignar. Que haya una sola por paciente lo garantizará la base (1d-03).
+- **Las notas solo se agregan:** no hay edición ni borrado; una corrección es una nota nueva, como en un registro clínico en papel y en la línea de RN-14. El texto es obligatorio (hasta 4000 caracteres) y `WrittenAt` lo pasa quien llama (el dominio no tiene reloj) y se guarda en UTC. Todavía no tiene `AppointmentId`: se agrega en la 1d-06.
+- **RN-15 (quién ve las notas) no está en el dominio:** es de Application y se implementa con los casos de uso (1d-04).
+**Motivo:** empezar la parte clínica por un modelo simple y probado, sin persistencia, que deje abiertas las decisiones de la 1d-03 a la 1d-06.
