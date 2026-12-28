@@ -545,3 +545,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **No hay `PUT` ni `DELETE`** (RN-14): una corrección es un cambio nuevo.
 - **Pieza fuera de la numeración FDI: 422 `RN-13`.** Una cara o un estado con un nombre desconocido da 400 `VALIDATION`, porque se rechaza al leer el JSON.
 **Motivo:** que el historial clínico sea confiable y que la pantalla del odontograma se arme con una sola petición.
+
+### Notas clínicas en la API (1d-04c)
+- **RN-15 se valida en Application** (`ListClinicalNotesHandler`), como dice la regla: solo Odontólogo y Admin leen las notas. El `GET` no lleva política de rol a propósito, para que el 403 de Recepción incluya el código `RN-15`. Se revisa antes de buscar al paciente, así que tampoco revela si existe.
+- **Escribir usa la política `DentistOnly`**, como el resto de la parte clínica; ese 403 no lleva código de regla.
+- **Un odontólogo ve las notas de sus colegas:** RN-15 habla del rol, y para atender hace falta el historial completo.
+- **Las notas se paginan** (20 por defecto, máximo 100), de la más reciente a la más antigua: cada una puede tener 4000 caracteres y se acumulan por años.
+- **Autor y fecha como en el odontograma:** salen del token y del servidor. No hay `PUT` ni `DELETE`.
+- **Las notas todavía no se ligan a una cita:** es la 1d-06.
+**Motivo:** cumplir RN-15 donde se puede probar sin HTTP y con un error que la interfaz ya sabe traducir.

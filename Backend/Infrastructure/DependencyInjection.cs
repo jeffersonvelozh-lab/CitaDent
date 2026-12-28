@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
         services.AddScoped<IMedicalHistoryRepository, MedicalHistoryRepository>();
         services.AddScoped<IOdontogramRepository, OdontogramRepository>();
+        services.AddScoped<IClinicalNoteRepository, ClinicalNoteRepository>();
 
         return services;
     }
