@@ -565,3 +565,9 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Las piezas temporales se muestran al entrar** solo si el paciente es menor de edad o ya tiene registros en ellas; una casilla las muestra u oculta.
 - **`min-width: 0` en el contenido del layout:** sin eso, el gráfico ensanchaba toda la página en pantallas pequeñas en vez de desplazarse en su recuadro.
 **Motivo:** que cualquier rol entienda de un vistazo el estado de la boca y su historia, con teclado, lector de pantalla o teléfono.
+
+### Pantalla del odontograma: registrar cambios (1d-05b)
+- **Un botón "Cambiar" por cara y por pieza completa** en el detalle, solo para el odontólogo, que abre un diálogo con los estados posibles. Se descartó elegir sobre el gráfico: en un teléfono las caras son muy pequeñas, y un error queda en un historial que no se borra.
+- **El diálogo solo ofrece lo que la API acepta** para esa parte (`SURFACE_CONDITIONS` o `WHOLE_TOOTH_CONDITIONS`) y desactiva el estado actual, para no llenar el historial de repetidos. La API sí acepta repetir un estado: es una regla de la pantalla.
+- **Después de registrar se vuelve a pedir el odontograma completo**, en vez de agregar el cambio en memoria, para traer también lo que haya registrado un colega. El gráfico sigue en pantalla, con la misma pieza y las mismas filas. Si esa recarga falla, se avisa que el cambio sí se guardó y se ofrece actualizar, para que nadie lo registre dos veces.
+**Motivo:** registrar rápido y con pocas posibilidades de error, porque una corrección siempre deja rastro (RN-14).

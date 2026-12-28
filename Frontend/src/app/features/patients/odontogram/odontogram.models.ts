@@ -26,6 +26,13 @@ export interface Odontogram {
   readonly history: readonly OdontogramEntry[];
 }
 
+/** Body of `POST /api/patients/{id}/odontogram/entries`: the API adds the dentist and the date. */
+export interface OdontogramEntryRequest {
+  readonly tooth: number;
+  readonly surface: ToothSurface | null;
+  readonly condition: ToothCondition;
+}
+
 /** Red for what needs attention, blue for what is already treated. */
 export type ConditionTone = 'attention' | 'treated' | 'healthy' | 'neutral';
 
@@ -142,6 +149,16 @@ export function surfaceLabel(tooth: number, surface: ToothSurface): string {
     case 'Occlusal':
       return tooth % 10 <= 3 ? 'Incisal' : 'Oclusal';
   }
+}
+
+/** The name of a surface, or "Pieza completa" for the whole tooth (null). */
+export function partLabel(tooth: number, surface: ToothSurface | null): string {
+  return surface === null ? 'Pieza completa' : surfaceLabel(tooth, surface);
+}
+
+/** A condition in Spanish; null means that nothing was recorded, which is not "healthy". */
+export function conditionLabel(condition: ToothCondition | null): string {
+  return condition === null ? 'Sin registro' : CONDITIONS[condition].label;
 }
 
 /** A tooth in words, for its button: "Pieza 16: con corona, oclusal con caries". */

@@ -1,12 +1,15 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   catchError,
   EMPTY,
+  filter,
   finalize,
   forkJoin,
   map,
@@ -16,6 +19,7 @@ import {
   tap,
 } from 'rxjs';
 
+import { AuthService } from '../../../../core/auth/auth.service';
 import { toErrorMessage } from '../../../../core/errors/api-error';
 import { ageOn, clinicToday, formatDateTime } from '../../../../core/time/clinic-date';
 import { DOCUMENT_TYPE_LABELS, Patient } from '../../patient.models';
@@ -24,18 +28,23 @@ import { PatientsApi } from '../../patients-api';
 import { OdontogramApi } from '../odontogram-api';
 import { OdontogramChart } from '../odontogram-chart/odontogram-chart';
 import {
-  CONDITIONS,
+  conditionLabel,
   isPrimaryTooth,
   isTooth,
   Odontogram,
-  OdontogramEntry,
-  surfaceLabel,
+  partLabel,
   SURFACES,
+  ToothCondition,
+  ToothSurface,
 } from '../odontogram.models';
+import { openRecordConditionDialog } from '../record-condition-dialog/record-condition-dialog';
 
-const NOT_RECORDED = 'Sin registro';
+const SNACK_BAR_MS = 4000;
 
-/** The odontogram of a patient (`/pacientes/:id/odontograma`), read only. `?pieza=16` picks a tooth. */
+/**
+ * The odontogram of a patient (`/pacientes/:id/odontograma`). `?pieza=16` picks a tooth. Every role
+ * reads it; only dentists record changes.
+ */
 @Component({
   selector: 'app-odontogram-page',
   imports: [RouterLink, MatButtonModule, MatCheckboxModule, MatProgressBarModule, OdontogramChart],
@@ -47,12 +56,20 @@ export class OdontogramPage {
   private readonly api = inject(OdontogramApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly reload$ = new Subject<void>();
+  private readonly refresh$ = new Subject<void>();
   private readonly today = clinicToday();
   private readonly patientId = this.route.snapshot.paramMap.get('id') ?? '';
 
+  /** The API enforces it too. */
+  protected readonly canRecord = inject(AuthService).hasRole('Dentist');
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
+  /** True when a change was saved but the odontogram on screen could not be updated. */
+  protected readonly outdated = signal(false);
   protected readonly patient = signal<Patient | null>(null);
   protected readonly odontogram = signal<Odontogram | null>(null);
   protected readonly showPrimary = signal(false);
@@ -84,25 +101,23 @@ export class OdontogramPage {
       return null;
     }
     const current = odontogram.current.filter((entry) => entry.tooth === tooth);
-    const labelOf = (surface: OdontogramEntry['surface']) => {
-      const entry = current.find((candidate) => candidate.surface === surface);
-      return entry ? CONDITIONS[entry.condition].label : NOT_RECORDED;
-    };
     return {
       tooth,
-      states: [
-        { name: 'Pieza completa', condition: labelOf(null) },
-        ...SURFACES.map((surface) => ({
-          name: surfaceLabel(tooth, surface),
-          condition: labelOf(surface),
-        })),
-      ],
+      states: [null, ...SURFACES].map((surface) => {
+        const condition = current.find((entry) => entry.surface === surface)?.condition ?? null;
+        return {
+          surface,
+          name: partLabel(tooth, surface),
+          condition,
+          label: conditionLabel(condition),
+        };
+      }),
       // Newest first: the last change is what the dentist looks for.
       history: odontogram.history
         .filter((entry) => entry.tooth === tooth)
         .map((entry) => ({
           id: entry.id,
-          what: `${entry.surface === null ? 'Pieza completa' : surfaceLabel(tooth, entry.surface)}: ${CONDITIONS[entry.condition].label}`,
+          what: `${partLabel(tooth, entry.surface)}: ${conditionLabel(entry.condition)}`,
           who: entry.dentistName,
           when: formatDateTime(entry.recordedAt),
         }))
@@ -139,6 +154,44 @@ export class OdontogramPage {
             (selected !== null && isPrimaryTooth(selected)),
         );
       });
+
+    // After recording: the chart stays on screen, with the same tooth and the same rows.
+    this.refresh$
+      .pipe(
+        switchMap(() =>
+          this.api.get(this.patientId).pipe(
+            catchError(() => {
+              this.outdated.set(true);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((odontogram) => {
+        this.odontogram.set(odontogram);
+        this.outdated.set(false);
+      });
+  }
+
+  protected record(
+    tooth: number,
+    surface: ToothSurface | null,
+    current: ToothCondition | null,
+  ): void {
+    openRecordConditionDialog(this.dialog, { patientId: this.patientId, tooth, surface, current })
+      .pipe(
+        filter((entry) => entry !== undefined),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.snackBar.open('Cambio registrado.', 'Cerrar', { duration: SNACK_BAR_MS });
+        this.refresh(); // The whole odontogram, to bring what a colleague may have recorded too.
+      });
+  }
+
+  protected refresh(): void {
+    this.refresh$.next();
   }
 
   /** Clicking the selected tooth again clears the selection. */

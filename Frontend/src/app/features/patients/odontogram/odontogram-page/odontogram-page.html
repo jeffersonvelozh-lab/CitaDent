@@ -15,6 +15,13 @@
     <button mat-stroked-button type="button" (click)="retry()">Reintentar</button>
   </div>
 } @else if (odontogram(); as data) {
+  @if (outdated()) {
+    <div class="error" role="alert">
+      <p>El cambio se guardó, pero no se pudo actualizar el odontograma.</p>
+      <button mat-stroked-button type="button" (click)="refresh()">Actualizar</button>
+    </div>
+  }
+
   @if (data.history.length === 0) {
     <p class="empty">Este paciente aún no tiene registros en su odontograma.</p>
   }
@@ -41,7 +48,19 @@
         @for (state of tooth.states; track state.name) {
           <div>
             <dt>{{ state.name }}</dt>
-            <dd>{{ state.condition }}</dd>
+            <dd>
+              <span class="condition">{{ state.label }}</span>
+              @if (canRecord) {
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Cambiar: ' + state.name"
+                  (click)="record(tooth.tooth, state.surface, state.condition)"
+                >
+                  Cambiar
+                </button>
+              }
+            </dd>
           </div>
         }
       </dl>
