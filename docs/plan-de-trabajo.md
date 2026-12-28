@@ -113,7 +113,7 @@ Objetivo: la aplicación publicada en un hosting gratuito, con datos ficticios. 
 Reglas RN-13 a RN-15 (ver `docs/reglas-de-negocio.md`).
 
 - `[x] 1d-01` **Dominio de la historia clínica del paciente y sus notas.** `MedicalHistory` (una por paciente: tipo de sangre `BloodType`, alergias, antecedentes, medicamentos actuales y observaciones, todos opcionales; `Update` reemplaza todo y si falla no cambia nada) y `ClinicalNote` (paciente, odontólogo, texto obligatorio y momento en UTC pasado como parámetro; solo se agregan, no se editan). CA: pruebas de dominio de creación, validación y actualización sin cambios parciales.
-- `[ ] 1d-02` Dominio del odontograma (piezas dentales con numeración FDI y estado por superficie).
+- `[x] 1d-02` **Dominio del odontograma.** `ToothNumber` (numeración FDI, RN-13), `OdontogramEntry` (un cambio con odontólogo y fecha en UTC, en una cara o en la pieza completa; solo se agregan, RN-14) y `Odontogram` (estado actual calculado a partir de los cambios). CA: pruebas de dominio de las 52 piezas válidas, los estados por cara y por pieza, y el historial que se conserva.
 - `[ ] 1d-03` Persistencia y migración.
 - `[ ] 1d-04` Casos de uso y endpoints; permisos (Odontólogo escribe, Recepción solo lee lo permitido).
 - `[ ] 1d-05` Pantalla del odontograma en Angular.

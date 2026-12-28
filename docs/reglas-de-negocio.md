@@ -45,7 +45,7 @@ Las reglas de agenda (`RN-01` a `RN-09`) son el núcleo del sistema y se prueban
 
 | Código | Regla | Se valida en |
 |---|---|---|
-| `RN-13` | El odontograma usa numeración FDI (11–48 permanentes, 51–85 temporales) y estado por cara: vestibular, lingual o palatina, mesial, distal, oclusal o incisal. | Domain |
+| `RN-13` | El odontograma usa numeración FDI (11–48 permanentes, 51–85 temporales) y estado por cara: vestibular, lingual o palatina, mesial, distal, oclusal o incisal. Algunos estados son de la pieza completa (presente, ausente, corona, extracción indicada). | Domain |
 | `RN-14` | Cada cambio del odontograma se guarda con fecha y odontólogo; no se sobrescribe el anterior. | Domain |
 | `RN-15` | Las notas clínicas solo las ven el odontólogo y el administrador. | Application |
 

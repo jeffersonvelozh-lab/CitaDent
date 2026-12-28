@@ -501,3 +501,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Las notas solo se agregan:** no hay edición ni borrado; una corrección es una nota nueva, como en un registro clínico en papel y en la línea de RN-14. El texto es obligatorio (hasta 4000 caracteres) y `WrittenAt` lo pasa quien llama (el dominio no tiene reloj) y se guarda en UTC. Todavía no tiene `AppointmentId`: se agrega en la 1d-06.
 - **RN-15 (quién ve las notas) no está en el dominio:** es de Application y se implementa con los casos de uso (1d-04).
 **Motivo:** empezar la parte clínica por un modelo simple y probado, sin persistencia, que deje abiertas las decisiones de la 1d-03 a la 1d-06.
+
+### Odontograma: dominio (1d-02)
+- **Se guardan los cambios, no el estado:** cada `OdontogramEntry` lleva paciente, odontólogo, pieza, cara, estado y `RecordedAt` (UTC, lo pasa quien llama). No hay edición ni borrado (RN-14); una corrección es un cambio nuevo. `Odontogram` calcula el estado actual: vale el cambio más reciente de cada pieza y cara, y si dos tienen la misma fecha desempata el id, para que el resultado no dependa del orden de carga.
+- **`ToothNumber` valida la numeración FDI** (RN-13): cuadrantes 1 a 4 con 8 piezas y 5 a 8 con 5. Un rango 11–85 no basta, porque aceptaría 19, 20 o 56.
+- **Cinco caras:** palatina es la lingual de las piezas superiores e incisal es la oclusal de las anteriores; el nombre lo elegirá la interfaz.
+- **La cara es opcional:** sin cara, el estado es de la pieza completa (presente, ausente, corona, extracción indicada); con cara, sana, caries, restauración, sellante o fractura. Un estado en el lugar equivocado da `VALIDATION`; una pieza o cara inválida, `RN-13`.
+- **Las caras y la pieza completa son independientes:** una corona no borra lo registrado en las caras, y no se rechazan combinaciones como caries en una pieza ausente, porque ninguna regla lo pide.
+- **Límite:** un solo estado de pieza completa a la vez; por eso no se incluye la endodoncia, que suele coexistir con una corona.
+**Motivo:** cumplir RN-14 por diseño y evitar cambiar la tabla cuando se necesiten las piezas ausentes.

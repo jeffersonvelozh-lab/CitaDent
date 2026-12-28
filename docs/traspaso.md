@@ -1,7 +1,7 @@
 # CitaDent: documento de traspaso
 
 > Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent después del hito MVP".
-> Última actualización: 2026-12-23, fin del hito MVP (despliegue).
+> Última actualización: 2026-12-28, tarea 1d-02 (dominio del odontograma).
 
 ## Qué es
 Aplicación web para un consultorio odontológico. Proyecto de portafolio (reinicio de MediCita). Autor: Jefferson (Ecuador; stack .NET/C#, Angular, SQL Server, TypeScript; aprendiendo Java).
@@ -23,7 +23,7 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 - Endpoints disponibles: `POST /api/auth/login` (anónimo); `/api/procedures` (GET para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin). `/api/patients` (`GET` con `term`, `includeInactive`, `page` y `pageSize`, y `GET /{id}`, para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin y Reception; no hay DELETE, RN-11). `/api/chairs` (GET con `includeInactive` y `GET /{id}` para cualquier rol; POST, PUT y `/{id}/activate|deactivate` solo Admin; no hay DELETE). `/api/dentists` (GET con `includeInactive` y `GET /{id}`, con el horario, para cualquier rol; `POST` crea el odontólogo y su usuario, `PUT /{id}` edita nombre, apellido, licencia y especialidad (y el nombre completo de su usuario), `PUT /{id}/schedule` reemplaza el horario con un arreglo `[{ day, start, end }]` y `POST /{id}/activate|deactivate` activa o desactiva al odontólogo junto con su usuario; todos solo Admin; no hay DELETE). `/api/schedule-blocks` (`GET` con `from` y `to` obligatorios, días de la clínica en `yyyy-MM-dd`, ambos incluidos y máximo 366 días, más `dentistId` e `includeClinicWide` (por defecto true), y `GET /{id}`, para cualquier rol; `POST` con `{ dentistId, startsAt, endsAt, reason }`, donde `dentistId` nulo bloquea toda la clínica, y `DELETE /{id}`, para Admin y Recepción; responde los instantes en UTC). `/api/appointments` (`GET` con `from` y `to` obligatorios, días de la clínica en `yyyy-MM-dd`, ambos incluidos y máximo 31 días, más `dentistId`, para cualquier rol: la agenda en todos los estados, ordenada por inicio, con los nombres de paciente, odontólogo, sillón y procedimiento; `GET /availability` con `dentistId`, `procedureId` y `day` (día de la clínica en `yyyy-MM-dd`), los tres obligatorios, para cualquier rol: los inicios libres cada 15 minutos como `{ startsAt, endsAt, freeChairs: [{ id, name }] }`, sin horas pasadas (lista vacía si no hay; 400 si el odontólogo o el procedimiento no existe o está inactivo); `POST` con `{ patientId, dentistId, chairId, procedureId, startsAt }` para Admin y Recepción: el fin lo da el procedimiento y quien agenda sale del token; `GET /{id}` para cualquier rol; `POST /{id}/cancel` con `{ reason }` y `POST /{id}/no-show` para Admin y Recepción; `POST /{id}/complete` para Admin y el odontólogo asignado (otro odontólogo recibe 403 `RN-09`); se cancela solo antes del inicio y se completa o marca inasistencia solo desde el inicio (400); RN-02, RN-03, RN-05 y RN-07 responden 409, RN-06 y RN-08 responden 422). `/api/users`, todo solo Admin: `GET` (`includeInactive` y `role` por nombre), `GET /{id}`, `POST` (cuentas de Recepción y Admin), `PUT /{id}/email`, `PUT /{id}/full-name` (no para cuentas de odontólogos), `PUT /{id}/password` (204), `PUT /{id}/role` (solo Admin ↔ Recepción) y `POST /{id}/activate|deactivate` (no para cuentas de odontólogos); nunca devuelve el hash, no hay DELETE y quitar o desactivar al último Admin activo da 409 `LAST-ADMIN`. Los enums viajan como texto, y los instantes (`DateTimeOffset`) deben llevar desfase (`-05:00` o `Z`): sin él la API responde 400.
 - `dotnet ef` se ejecuta desde `Backend/` con `--project Infrastructure --startup-project WebApiRest`.
 - Documentación de la API (solo en Development): Swagger UI en `/swagger` y el documento en `/openapi/v1.json`. Para probar endpoints protegidos: `POST /api/auth/login`, copiar el `accessToken` y pegarlo en **Authorize** (sin escribir `Bearer`).
-- `dotnet test`: 1215 pruebas (219 de dominio, 336 de Application, 139 de Infrastructure y 521 de la API en `Tests/WebApiRest.Tests`; las de Infrastructure y API necesitan la base del compose y crean una base temporal por clase de pruebas).
+- `dotnet test`: 1282 pruebas (286 de dominio, 336 de Application, 139 de Infrastructure y 521 de la API en `Tests/WebApiRest.Tests`; las de Infrastructure y API necesitan la base del compose y crean una base temporal por clase de pruebas).
 
 ## Frontend
 - Angular 21 en `Frontend/`: componentes standalone, signals, sin zone.js, Angular Material (M3). Desde `Frontend/`: `npm install` y `npm start` (`http://localhost:4200`, con `proxy.conf.json` hacia la API en el 5080). En producción lo entrega la propia API desde `wwwroot` (ver `FrontendHosting`): `docker compose --profile api up -d --build` lo deja en `http://localhost:8080`.
@@ -40,7 +40,7 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 - Pasos, comprobaciones y errores frecuentes: `docs/despliegue.md`.
 
 ## Estructura (Backend)
-- `Domain/`: Common (Entity, DomainException, TimeRange, Guard), Procedures, Patients (EcuadorianId), Scheduling (Dentist, WorkingHours, Chair, ScheduleBlock), Appointments (Appointment, AppointmentStatus, SchedulingContext).
+- `Domain/`: Common (Entity, DomainException, TimeRange, Guard), Procedures, Patients (EcuadorianId), Scheduling (Dentist, WorkingHours, Chair, ScheduleBlock), Appointments (Appointment, AppointmentStatus, SchedulingContext), Clinical (MedicalHistory, ClinicalNote, ToothNumber, OdontogramEntry, Odontogram; todavía sin persistencia ni API).
 - `Infrastructure/`: DependencyInjection, Persistence/CitaDentDbContext, Configurations/*, Migrations (InitialCreate, AddCoreTables, AddAppointmentOverlapConstraints, AddUsers, AddDentistLicenseUniqueIndex, AddAppointmentEndsAtIndex).
 - `tools/perf/`: scripts para medir las consultas de agenda en una base temporal (`agenda-load.sql` siembra citas y bloqueos ficticios; `agenda-explain.sql` muestra los planes). Cómo usarlos: encabezado de cada script y entrada 1b-18b de `docs/decisiones.md`.
 - `Tests/`: Domain.Tests, Application.Tests, Infrastructure.Tests, WebApiRest.Tests (`WebApplicationFactory`; reutiliza `PostgresFixture` enlazado; el recorrido completo por HTTP está en `EndToEnd/`).
@@ -70,14 +70,15 @@ Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_ap
 - Fase 1b (API + JWT con roles Reception/Dentist/Admin): hecha. Resumen y deudas en la entrada "Cierre de la Fase 1b" de `docs/decisiones.md`.
 - **Fase 1c (pantallas Angular): hecha.** Resumen y deudas en la entrada "Cierre de la Fase 1c" de `docs/decisiones.md`.
 - **Hito MVP (despliegue): hecho.** Resumen y deudas en la entrada "Cierre del hito MVP" de `docs/decisiones.md`.
-- Siguiente: Fase 1d (clínico/odontograma).
+- **Fase 1d (clínico/odontograma): en curso.** Hechas 1d-01 y 1d-02 (dominio).
 - Fase 2: planes de tratamiento, pagos, adjuntos, recordatorios.
 
 ## Siguiente paso
-1. **Fase 1d** (tareas 1d-01 a 1d-07): historia clínica, odontograma (FDI) y notas de la consulta; reglas RN-13 a RN-15.
+1. **Tarea 1d-03**: persistencia y migración de la historia clínica, las notas y el odontograma. Luego, 1d-04 a 1d-07.
 2. Tareas sueltas que conviene planificar: fijar el SDK con `global.json` y limitar los intentos de login (ver "Límites conocidos").
 
 ## Límites conocidos
+- Odontograma: cada pieza tiene un solo estado de pieza completa a la vez (no hay endodoncia, que suele coexistir con una corona), y no se rechazan combinaciones como caries en una pieza ausente.
 - La regla de "al menos un Admin activo" se revisa en Application sin bloqueo: si dos Admins se desactivan o degradan uno al otro al mismo tiempo, podría no quedar ninguno. La siembra del Admin inicial no lo arregla, porque solo actúa si no existe ningún Admin (ni siquiera inactivo); habría que reactivarlo directamente en la base.
 - Desactivar un usuario (por ejemplo, un odontólogo) le impide iniciar sesión, pero un token ya emitido sigue sirviendo hasta que expira (`Jwt:ExpirationMinutes`, 60 minutos). Lo mismo pasa con los datos del token (`email`, `name` y `role`): tras cambiar el correo, el nombre o el rol, un token anterior sigue mostrando los datos viejos, y como la autorización lee el rol del token, un Admin degradado conserva el acceso de Admin hasta que expira. Cortarlo antes requiere revisar el usuario en cada solicitud o revocar tokens. Por lo mismo, un usuario desactivado puede seguir agendando citas con su token hasta que expire.
 - `updated_at` del dentista no cambia si solo cambia su horario semanal.
