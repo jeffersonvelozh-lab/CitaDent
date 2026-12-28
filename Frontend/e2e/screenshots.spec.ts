@@ -9,6 +9,7 @@ import { choose, nextWeekday, signIn } from './helpers';
 // with `npm run capturas`; they are written to docs/capturas/.
 const folder = resolve(__dirname, '../../docs/capturas');
 const day = nextWeekday();
+const dentistEmail = 'valeria.demo@citadent.test';
 
 interface Named {
   readonly id: string;
@@ -72,10 +73,50 @@ async function bookDemoAppointments(request: APIRequestContext): Promise<void> {
   expect(cancel.ok()).toBe(true);
 }
 
+/** Fills the odontogram and the history of Gabriela through the API, signed by Valeria. */
+async function recordClinicalData(request: APIRequestContext): Promise<void> {
+  const api = `http://localhost:${E2E.apiPort}/api`;
+  const login = await request.post(`${api}/auth/login`, {
+    data: { email: dentistEmail, password: E2E.demoPassword },
+  });
+  expect(login.ok()).toBe(true);
+  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  const found = await request.get(`${api}/patients?term=Gabriela`, { headers });
+  const patient = `${api}/patients/${((await found.json()) as { items: Named[] }).items[0].id}`;
+
+  const changes = [
+    { tooth: 16, surface: 'Occlusal', condition: 'Caries' },
+    { tooth: 16, surface: 'Occlusal', condition: 'Restoration' },
+    { tooth: 16, surface: 'Mesial', condition: 'Caries' },
+    { tooth: 11, surface: 'Occlusal', condition: 'Fracture' },
+    { tooth: 26, surface: 'Occlusal', condition: 'Sealant' },
+    { tooth: 28, surface: null, condition: 'Missing' },
+    { tooth: 36, surface: null, condition: 'Crown' },
+    { tooth: 48, surface: null, condition: 'ExtractionIndicated' },
+  ];
+  for (const data of changes) {
+    const response = await request.post(`${patient}/odontogram/entries`, { headers, data });
+    expect(response.status()).toBe(201);
+  }
+
+  const history = await request.put(`${patient}/medical-history`, {
+    headers,
+    data: {
+      bloodType: 'OPositive',
+      allergies: 'Penicilina',
+      medicalConditions: 'Hipertensión controlada.',
+      currentMedications: 'Losartán 50 mg, una vez al día.',
+      observations: 'Prefiere citas por la mañana.',
+    },
+  });
+  expect(history.ok()).toBe(true);
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ request }) => {
   await bookDemoAppointments(request);
+  await recordClinicalData(request);
 });
 
 test('reception screens', async ({ page }) => {
@@ -106,9 +147,22 @@ test('reception screens', async ({ page }) => {
   await shoot(page, 'agendar-cita', true);
 
   await page.goto('/pacientes');
-  await page.getByRole('link', { name: /Gabriela/ }).click();
+  await page.getByRole('link', { name: /^Gabriela/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Editar paciente' })).toBeVisible();
   await shoot(page, 'paciente');
+});
+
+test('dentist screens', async ({ page }) => {
+  await signIn(page, dentistEmail, E2E.demoPassword);
+  await page.goto('/pacientes');
+  await page.getByRole('link', { name: /Odontograma de Gabriela/ }).click();
+  await page.getByRole('button', { name: /^Pieza 16/ }).click();
+  await expect(page.getByRole('heading', { name: 'Pieza 16' })).toBeVisible();
+  await shoot(page, 'odontograma', true);
+
+  await page.getByRole('tab', { name: 'Historia clínica' }).click();
+  await expect(page.getByText('Penicilina')).toBeVisible();
+  await shoot(page, 'historia-clinica', true);
 });
 
 test('admin screens', async ({ page }) => {

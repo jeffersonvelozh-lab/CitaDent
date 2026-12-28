@@ -61,6 +61,34 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'pacientes/:id/odontograma',
+        title: 'Odontograma · CitaDent',
+        loadComponent: () =>
+          import('./features/patients/odontogram/odontogram-page/odontogram-page').then(
+            (m) => m.OdontogramPage,
+          ),
+      },
+      {
+        path: 'pacientes/:id/historia',
+        title: 'Historia clínica · CitaDent',
+        canActivate: [roleGuard('Admin', 'Dentist')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/patients/medical-history/medical-history-page/medical-history-page').then(
+            (m) => m.MedicalHistoryPage,
+          ),
+      },
+      {
+        path: 'pacientes/:id/notas',
+        title: 'Notas clínicas · CitaDent',
+        canActivate: [roleGuard('Admin', 'Dentist')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/patients/clinical-notes/clinical-notes-page/clinical-notes-page').then(
+            (m) => m.ClinicalNotesPage,
+          ),
+      },
+      {
         path: 'catalogos',
         loadComponent: () =>
           import('./features/catalogs/catalogs-page/catalogs-page').then((m) => m.CatalogsPage),

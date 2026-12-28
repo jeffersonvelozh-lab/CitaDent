@@ -18,7 +18,7 @@ namespace Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
@@ -103,6 +103,169 @@ namespace Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_appointments_range_order", "ends_at > starts_at");
 
                             t.HasCheckConstraint("ck_appointments_status", "status in (1, 2, 3, 4)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Clinical.ClinicalNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DentistId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dentist_id");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset>("WrittenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("written_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_clinical_notes");
+
+                    b.HasIndex("AppointmentId")
+                        .HasDatabaseName("ix_clinical_notes_appointment_id");
+
+                    b.HasIndex("DentistId")
+                        .HasDatabaseName("ix_clinical_notes_dentist_id");
+
+                    b.HasIndex("PatientId", "WrittenAt")
+                        .HasDatabaseName("ix_clinical_notes_patient_id_written_at");
+
+                    b.ToTable("clinical_notes", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Clinical.MedicalHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Allergies")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("allergies");
+
+                    b.Property<short?>("BloodType")
+                        .HasColumnType("smallint")
+                        .HasColumnName("blood_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CurrentMedications")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("current_medications");
+
+                    b.Property<string>("MedicalConditions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("medical_conditions");
+
+                    b.Property<string>("Observations")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observations");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_medical_histories");
+
+                    b.HasIndex("PatientId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_medical_histories_patient_id");
+
+                    b.ToTable("medical_histories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_medical_histories_blood_type", "blood_type between 1 and 8");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Clinical.OdontogramEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<short>("Condition")
+                        .HasColumnType("smallint")
+                        .HasColumnName("condition");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DentistId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dentist_id");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<short?>("Surface")
+                        .HasColumnType("smallint")
+                        .HasColumnName("surface");
+
+                    b.Property<short>("Tooth")
+                        .HasColumnType("smallint")
+                        .HasColumnName("tooth_number");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_odontogram_entries");
+
+                    b.HasIndex("DentistId")
+                        .HasDatabaseName("ix_odontogram_entries_dentist_id");
+
+                    b.HasIndex("PatientId", "RecordedAt")
+                        .HasDatabaseName("ix_odontogram_entries_patient_id_recorded_at");
+
+                    b.ToTable("odontogram_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_odontogram_entries_condition", "(surface is not null and condition between 1 and 5) or (surface is null and condition between 6 and 9)");
+
+                            t.HasCheckConstraint("ck_odontogram_entries_surface", "surface between 1 and 5");
+
+                            t.HasCheckConstraint("ck_odontogram_entries_tooth_number", "(tooth_number / 10 between 1 and 4 and tooth_number % 10 between 1 and 8) or (tooth_number / 10 between 5 and 8 and tooth_number % 10 between 1 and 5)");
                         });
                 });
 
@@ -471,6 +634,56 @@ namespace Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_appointments_procedures_procedure_id");
+                });
+
+            modelBuilder.Entity("Domain.Clinical.ClinicalNote", b =>
+                {
+                    b.HasOne("Domain.Appointments.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_clinical_notes_appointments_appointment_id");
+
+                    b.HasOne("Domain.Scheduling.Dentist", null)
+                        .WithMany()
+                        .HasForeignKey("DentistId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_clinical_notes_dentists_dentist_id");
+
+                    b.HasOne("Domain.Patients.Patient", null)
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_clinical_notes_patients_patient_id");
+                });
+
+            modelBuilder.Entity("Domain.Clinical.MedicalHistory", b =>
+                {
+                    b.HasOne("Domain.Patients.Patient", null)
+                        .WithOne()
+                        .HasForeignKey("Domain.Clinical.MedicalHistory", "PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_medical_histories_patients_patient_id");
+                });
+
+            modelBuilder.Entity("Domain.Clinical.OdontogramEntry", b =>
+                {
+                    b.HasOne("Domain.Scheduling.Dentist", null)
+                        .WithMany()
+                        .HasForeignKey("DentistId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_odontogram_entries_dentists_dentist_id");
+
+                    b.HasOne("Domain.Patients.Patient", null)
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_odontogram_entries_patients_patient_id");
                 });
 
             modelBuilder.Entity("Domain.Scheduling.Dentist", b =>

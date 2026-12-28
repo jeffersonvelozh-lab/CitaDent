@@ -1,0 +1,52 @@
+<h2 mat-dialog-title>Nota de la consulta</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content>
+    <dl class="details">
+      <dt>Paciente</dt>
+      <dd>{{ appointment.patientName }}</dd>
+      <dt>Cuándo</dt>
+      <dd>{{ when }}</dd>
+      <dt>Procedimiento</dt>
+      <dd>{{ appointment.procedureName }}</dd>
+    </dl>
+
+    @if (errorMessage(); as message) {
+      <div class="alert" role="alert">{{ message }}</div>
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Nota</mat-label>
+      <textarea
+        matInput
+        formControlName="text"
+        rows="6"
+        [maxlength]="textMaxLength"
+        required
+        cdkFocusInitial
+      ></textarea>
+      <mat-hint align="end">{{ form.controls.text.value.length }} / {{ textMaxLength }}</mat-hint>
+      <mat-error>
+        @if (form.controls.text.hasError('required')) {
+          Escribe la nota.
+        } @else {
+          Usa como máximo {{ textMaxLength }} caracteres.
+        }
+      </mat-error>
+    </mat-form-field>
+
+    <p class="note">
+      La nota quedará firmada a tu nombre y no se podrá editar ni borrar. Para corregirla, escribe
+      otra.
+    </p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" class="dismiss" (click)="dismiss()" [disabled]="saving()">
+      Volver
+    </button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar nota' }}
+    </button>
+  </mat-dialog-actions>
+</form>

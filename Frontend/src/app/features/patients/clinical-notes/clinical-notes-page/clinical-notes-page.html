@@ -1,0 +1,95 @@
+<p class="back"><a routerLink="/pacientes">← Volver a pacientes</a></p>
+
+<h1>Notas clínicas</h1>
+@if (subtitle(); as text) {
+  <p class="subtitle">{{ text }}</p>
+}
+
+<app-clinical-nav [patientId]="patientId">
+  @if (writing()) {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (saveError(); as message) {
+        <div class="alert" role="alert">
+          <p>{{ message }}</p>
+        </div>
+      }
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nueva nota</mat-label>
+        <textarea
+          matInput
+          formControlName="text"
+          rows="6"
+          required
+          [maxlength]="textMaxLength"
+        ></textarea>
+        <mat-hint align="end">{{ form.controls.text.value.length }} / {{ textMaxLength }}</mat-hint>
+        <mat-error>
+          @if (form.controls.text.hasError('required')) {
+            Escribe la nota.
+          } @else {
+            Usa como máximo {{ textMaxLength }} caracteres.
+          }
+        </mat-error>
+      </mat-form-field>
+
+      <p class="hint">
+        La nota quedará firmada a tu nombre y no se podrá editar ni borrar. Para corregirla, escribe
+        otra.
+      </p>
+
+      <div class="actions">
+        <button mat-button type="button" class="cancel" (click)="cancel()" [disabled]="saving()">
+          Cancelar
+        </button>
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar nota' }}
+        </button>
+      </div>
+    </form>
+  } @else if (canWrite && patient()) {
+    <button mat-flat-button type="button" class="new" (click)="write()">Nueva nota</button>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando notas clínicas" />
+  }
+
+  @if (loadError(); as message) {
+    <div class="alert" role="alert">
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" class="retry" (click)="retry()">Reintentar</button>
+    </div>
+  } @else if (result(); as page) {
+    @if (page.totalCount === 0) {
+      <p class="empty">Este paciente aún no tiene notas clínicas.</p>
+    } @else {
+      <ol class="notes" aria-label="Notas clínicas, de la más reciente a la más antigua">
+        @for (note of notes(); track note.id) {
+          <li>
+            <p class="meta">
+              <strong>{{ note.writtenAt }}</strong>
+              <span>{{ note.dentistName }}</span>
+              @if (note.visit) {
+                <span class="visit">{{ note.visit }}</span>
+              }
+            </p>
+            <p class="text">{{ note.text }}</p>
+          </li>
+        }
+      </ol>
+    }
+
+    @if (page.totalCount > page.pageSize) {
+      <mat-paginator
+        [length]="page.totalCount"
+        [pageSize]="page.pageSize"
+        [pageIndex]="page.page - 1"
+        [hidePageSize]="true"
+        [showFirstLastButtons]="true"
+        (page)="goToPage($event.pageIndex + 1)"
+        aria-label="Páginas de notas clínicas"
+      />
+    }
+  }
+</app-clinical-nav>

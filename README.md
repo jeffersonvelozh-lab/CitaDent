@@ -1,6 +1,6 @@
 # CitaDent
 
-Aplicación web para la gestión de un consultorio odontológico: pacientes, agenda de citas sin cruces de odontólogo ni sillón, odontograma y, en una fase posterior, planes de tratamiento y cobros.
+Aplicación web para la gestión de un consultorio odontológico: pacientes, agenda de citas sin cruces de odontólogo ni sillón, historia clínica, odontograma, notas y, en una fase posterior, planes de tratamiento y cobros.
 
 Proyecto de portafolio. Los datos de pacientes que se usen en la demo son ficticios.
 
@@ -13,12 +13,12 @@ Todas las cuentas de demostración usan la contraseña `CitaDent-Demo-2026`:
 | Cuenta | Rol |
 | --- | --- |
 | `recepcion.demo@citadent.test` | Recepción: pacientes, agendar, cancelar e inasistencia |
-| `valeria.demo@citadent.test` | Odontóloga |
+| `valeria.demo@citadent.test` | Odontóloga: odontograma, historia clínica, notas y completar sus citas |
 | `andres.demo@citadent.test` | Odontólogo |
 | `lucia.demo@citadent.test` | Odontóloga |
 
 - Corre en un plan gratuito: si nadie la visitó en los últimos 15 minutos, la primera carga tarda cerca de un minuto.
-- Los datos son ficticios y compartidos con quien pruebe la demo: no escribas datos reales.
+- Los datos son ficticios y compartidos con quien pruebe la demo: no escribas datos reales. Las notas clínicas y los cambios del odontograma no se pueden borrar desde la aplicación.
 - No hay una cuenta de Admin pública.
 
 Cómo está publicada: [docs/despliegue.md](docs/despliegue.md).
@@ -139,6 +139,14 @@ Agendar una cita: horarios libres del odontólogo para el procedimiento, sillón
 
 ![Agendar cita](docs/capturas/agendar-cita.png)
 
+Odontograma con numeración FDI, estado por cara y el historial de la pieza elegida:
+
+![Odontograma](docs/capturas/odontograma.png)
+
+Historia clínica, con las alergias destacadas:
+
+![Historia clínica](docs/capturas/historia-clinica.png)
+
 Ficha de un paciente:
 
 ![Ficha de paciente](docs/capturas/paciente.png)
@@ -155,11 +163,11 @@ Todos los endpoints piden un token JWT salvo el login y `/health`. Hay tres role
 
 | Rol | Puede |
 | --- | --- |
-| Admin | todo: usuarios, odontólogos y su horario, sillones, procedimientos, pacientes, bloqueos de agenda y citas |
-| Recepción | pacientes, bloqueos de agenda, agendar, cancelar y marcar inasistencia |
-| Odontólogo | consultar, y completar sus propias citas |
+| Admin | usuarios, odontólogos y su horario, sillones, procedimientos, pacientes, bloqueos de agenda y citas; la parte clínica solo la lee |
+| Recepción | pacientes, bloqueos de agenda, agendar, cancelar y marcar inasistencia; de la parte clínica solo ve el odontograma |
+| Odontólogo | consultar, completar sus propias citas y escribir la parte clínica: historia, odontograma y notas |
 
-Recursos: `/api/auth/login`, `/api/users`, `/api/dentists`, `/api/chairs`, `/api/procedures`, `/api/patients`, `/api/schedule-blocks` y `/api/appointments` (agenda, disponibilidad, agendar, cancelar, completar e inasistencia). El detalle de cada uno está en Swagger y en [docs/traspaso.md](docs/traspaso.md). Los errores de negocio llegan como `ProblemDetails` con un `code` (`RN-xx`, `VALIDATION`, …).
+Recursos: `/api/auth/login`, `/api/users`, `/api/dentists`, `/api/chairs`, `/api/procedures`, `/api/patients`, `/api/schedule-blocks` y `/api/appointments` (agenda, disponibilidad, agendar, cancelar, completar e inasistencia). La parte clínica cuelga del paciente: `/api/patients/{id}/medical-history`, `/odontogram` y `/clinical-notes`. El detalle de cada uno está en Swagger y en [docs/traspaso.md](docs/traspaso.md). Los errores de negocio llegan como `ProblemDetails` con un `code` (`RN-xx`, `VALIDATION`, …).
 
 ## Pruebas
 
@@ -181,7 +189,7 @@ Prueba de humo de extremo a extremo (Playwright), desde `Frontend/` y con Docker
 
 ```powershell
 npx playwright install chromium   # una sola vez
-npm run e2e        # Recepción registra un paciente, agenda y cancela una cita; Admin abre Catálogos y Usuarios
+npm run e2e        # Recepción registra un paciente, agenda y cancela una cita; una odontóloga registra una caries y una nota; Admin abre Catálogos y Usuarios
 npm run capturas   # regenera las imágenes de docs/capturas/
 ```
 
@@ -196,7 +204,7 @@ La CI (GitHub Actions) corre en cada PR y en cada cambio de `main`: compila el b
 - [x] Fase 1b: API REST con JWT y roles, agenda, disponibilidad, Swagger y datos de demostración
 - [x] Fase 1c: pantallas Angular (agenda, agendar y acciones sobre la cita, pacientes, catálogos, horario de odontólogos y usuarios)
 - [x] Hito MVP: demo en Render y Neon, con publicación automática desde `main`
-- [ ] Fase 1d: historia clínica y odontograma
+- [x] Fase 1d: historia clínica, odontograma y notas clínicas
 - [ ] Fase 2: planes de tratamiento, abonos, adjuntos y recordatorios
 
 Las reglas de negocio están en [docs/reglas-de-negocio.md](docs/reglas-de-negocio.md), las tareas en [docs/plan-de-trabajo.md](docs/plan-de-trabajo.md) y las decisiones de diseño en [docs/decisiones.md](docs/decisiones.md).

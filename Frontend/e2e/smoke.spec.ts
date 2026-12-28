@@ -4,8 +4,9 @@ import { E2E } from './e2e-config';
 import { choose, nextWeekday, signIn } from './helpers';
 
 // The main path of the clinic in a real browser, against the real API and database: reception
-// registers a patient, books and cancels an appointment; an admin opens the screens only they see.
-test('reception books and cancels an appointment; admin manages catalogs and users', async ({
+// registers a patient, books and cancels an appointment; a dentist keeps the patient's clinical record;
+// an admin opens the screens only they see.
+test('reception books and cancels; a dentist records; admin manages catalogs and users', async ({
   page,
 }) => {
   const suffix = Date.now().toString(36).toUpperCase();
@@ -71,6 +72,30 @@ test('reception books and cancels an appointment; admin manages catalogs and use
   });
 
   await test.step('reception signs out', async () => {
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible();
+  });
+
+  await test.step('a dentist records a cavity and a note', async () => {
+    await signIn(page, 'valeria.demo@citadent.test', E2E.demoPassword);
+    await page.getByRole('link', { name: 'Pacientes' }).click();
+    await page.getByLabel('Buscar paciente').fill(passport);
+    await page.getByRole('link', { name: `Odontograma de ${patientName}` }).click();
+
+    await page.getByRole('button', { name: /^Pieza 16/ }).click();
+    await page.getByRole('button', { name: 'Cambiar: Oclusal' }).click();
+    await page.getByRole('radio', { name: 'Caries' }).check();
+    await page.getByRole('button', { name: 'Registrar cambio' }).click();
+    await expect(page.getByRole('button', { name: 'Pieza 16: oclusal con caries' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Notas' }).click();
+    await page.getByRole('button', { name: 'Nueva nota' }).click();
+    await page.getByLabel('Nueva nota').fill('Caries en la pieza 16. Prueba de humo.');
+    await page.getByRole('button', { name: 'Guardar nota' }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Prueba de humo.' })).toContainText(
+      'Valeria Andrade',
+    );
+
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible();
   });

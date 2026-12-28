@@ -1,3 +1,5 @@
+import { ageOn } from '../../core/time/clinic-date';
+
 export type DocumentType = 'Cedula' | 'Passport';
 
 export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
@@ -20,6 +22,17 @@ export interface Patient {
   readonly guardianName: string | null;
   readonly guardianPhone: string | null;
   readonly isActive: boolean;
+}
+
+/** Who the patient is, in one line: "Ana Pérez · Cédula 1710034065 · 36 años". */
+export function patientSummary(patient: Patient, today: string): string {
+  const age = ageOn(patient.birthDate, today);
+  return [
+    `${patient.firstName} ${patient.lastName}`,
+    `${DOCUMENT_TYPE_LABELS[patient.documentType]} ${patient.documentNumber}`,
+    age === 1 ? '1 año' : `${age} años`,
+    ...(patient.isActive ? [] : ['inactivo']),
+  ].join(' · ');
 }
 
 export interface PatientSearch {

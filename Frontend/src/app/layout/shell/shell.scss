@@ -87,6 +87,7 @@
 
 .content {
   grid-area: content;
+  min-width: 0; // Lets wide content scroll inside its own box instead of widening the page.
   padding: var(--space-6);
   outline: none;
 }

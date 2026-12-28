@@ -1,4 +1,5 @@
 import {
+  formatDateTime,
   addDays,
   ageOn,
   clinicDayOf,
@@ -128,5 +129,13 @@ describe('formatWeekRange', () => {
 
   it('names both years when the week crosses years', () => {
     expect(formatWeekRange('2026-12-28')).toBe('28 de diciembre de 2026 al 3 de enero de 2027');
+  });
+});
+
+describe('formatDateTime', () => {
+  it('writes the day and the hour of the clinic, not the ones in UTC', () => {
+    expect(formatDateTime('2026-12-09T02:15:00Z', 'America/Guayaquil')).toBe(
+      '8 de diciembre de 2026, 21:15',
+    );
   });
 });

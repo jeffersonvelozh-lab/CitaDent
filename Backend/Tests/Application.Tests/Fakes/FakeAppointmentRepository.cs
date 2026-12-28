@@ -32,6 +32,12 @@ internal sealed class FakeAppointmentRepository : IAppointmentRepository
     public Task<Appointment?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_seeded.Concat(_added).Concat(Overlapping).FirstOrDefault(a => a.Id == id));
 
+    public Task<IReadOnlyList<Appointment>> ListByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Appointment>>(
+            _seeded.Concat(_added).Concat(Overlapping).Where(a => ids.Contains(a.Id)).ToList());
+
     public Task<IReadOnlyList<Appointment>> ListScheduledOverlappingAsync(
         TimeRange slot,
         Guid dentistId,

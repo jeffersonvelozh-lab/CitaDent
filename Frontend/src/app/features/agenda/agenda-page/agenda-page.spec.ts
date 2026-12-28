@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
@@ -46,6 +48,9 @@ const item = (overrides: Partial<AgendaItem> = {}): AgendaItem => ({
   ...overrides,
 });
 
+@Component({ template: 'Notas del paciente' })
+class NotesStub {}
+
 describe('AgendaPage', () => {
   const today = clinicToday();
   let harness: RouterTestingHarness;
@@ -56,7 +61,10 @@ describe('AgendaPage', () => {
     storeSession(fakeSession(role, { userId }));
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'agenda', component: AgendaPage }]),
+        provideRouter([
+          { path: 'agenda', component: AgendaPage },
+          { path: 'pacientes/:id/notas', component: NotesStub },
+        ]),
         provideHttpClient(),
         provideHttpClientTesting(),
         provideNoMaterialAnimations(),
@@ -94,6 +102,7 @@ describe('AgendaPage', () => {
 
   afterEach(() => {
     TestBed.inject(MatDialog).closeAll();
+    TestBed.inject(MatSnackBar).dismiss();
     backend.verify();
   });
 
@@ -397,6 +406,83 @@ describe('AgendaPage', () => {
       expect(menuButtons()).toHaveLength(1);
       await openMenu();
       expect(menuItems()).toEqual(['Marcar como completada']);
+    });
+
+    describe('the note of a visit', () => {
+      const own = { ...started, dentistId: 'd-2' };
+      const completed: AgendaItem = { ...own, status: 'Completed' };
+      const snackBarAction = async () => {
+        document.querySelector<HTMLButtonElement>('mat-snack-bar-container button')!.click();
+        await settle();
+      };
+      const saveNote = async () => {
+        const text = document.querySelector<HTMLTextAreaElement>('mat-dialog-container textarea')!;
+        text.value = 'Sin novedades.';
+        text.dispatchEvent(new Event('input'));
+        document.querySelector('mat-dialog-container form')!.dispatchEvent(new Event('submit'));
+        await settle();
+        const call = backend.expectOne('/api/patients/p-1/clinical-notes');
+        expect(call.request.body).toEqual({ text: 'Sin novedades.', appointmentId: 'a-2' });
+        call.flush({});
+        await settle();
+      };
+
+      it('is written by the dentist from the menu, and the message leads to the notes', async () => {
+        await open('Dentist', '/agenda', 'u-2');
+        await respond([completed]);
+
+        await openMenu();
+        expect(menuItems()).toEqual(['Escribir nota']);
+        await pickMenuItem('Escribir nota');
+        await saveNote();
+        expect(snackBar()).toContain('Nota guardada.');
+        backend.expectNone((r) => r.url === '/api/appointments');
+
+        await snackBarAction();
+        expect(url()).toBe('/pacientes/p-1/notas');
+      });
+
+      it('is offered to the dentist right after completing the appointment', async () => {
+        await open('Dentist', '/agenda', 'u-2');
+        await respond([own]);
+        await openMenu();
+        await pickMenuItem('Marcar como completada');
+        await confirmIn('Marcar como completada');
+        backend.expectOne('/api/appointments/a-2/complete').flush(completed);
+        await settle();
+        await respond([completed]);
+
+        expect(snackBar()).toContain('Cita completada.');
+        expect(snackBar()).toContain('Escribir nota');
+        await snackBarAction();
+        await saveNote();
+        expect(snackBar()).toContain('Nota guardada.');
+      });
+
+      it('says nothing when the dialog is dismissed', async () => {
+        await open('Dentist', '/agenda', 'u-2');
+        await respond([completed]);
+        await openMenu();
+        await pickMenuItem('Escribir nota');
+
+        await confirmIn('Volver');
+
+        expect(document.querySelector('mat-dialog-container')).toBeNull();
+        expect(snackBar()).toBeUndefined();
+      });
+
+      it('takes the offer away when leaving the agenda', async () => {
+        await open('Dentist', '/agenda', 'u-2');
+        await respond([completed]);
+        await openMenu();
+        await pickMenuItem('Escribir nota');
+        await saveNote();
+
+        await harness.navigateByUrl('/pacientes/p-9/notas');
+        await settle();
+
+        expect(snackBar()).toBeUndefined();
+      });
     });
   });
 

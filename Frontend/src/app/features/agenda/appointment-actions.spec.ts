@@ -33,10 +33,21 @@ describe('availableActions', () => {
   });
 
   it.each(['Completed', 'Cancelled', 'NoShow'] as const)(
-    'offers nothing for an appointment that is %s (RN-07)',
+    'offers Admin and Reception nothing for an appointment that is %s (RN-07)',
     (status) => {
       expect(availableActions(item(status), admin, before)).toEqual([]);
       expect(availableActions(item(status), admin, after)).toEqual([]);
+      expect(availableActions(item(status), reception, after)).toEqual([]);
     },
   );
+
+  it('lets only the assigned dentist write the note of a completed appointment', () => {
+    expect(availableActions(item('Completed'), ownDentist, after)).toEqual(['writeNote']);
+    expect(availableActions(item('Completed'), otherDentist, after)).toEqual([]);
+    expect(
+      availableActions(item('Completed'), { role: 'Dentist', dentistId: null }, after),
+    ).toEqual([]);
+    expect(availableActions(item('Cancelled'), ownDentist, after)).toEqual([]);
+    expect(availableActions(item('NoShow'), ownDentist, after)).toEqual([]);
+  });
 });

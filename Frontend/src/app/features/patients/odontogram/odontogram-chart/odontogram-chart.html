@@ -1,0 +1,83 @@
+<div class="chart" role="group" aria-label="Odontograma">
+  <div class="sides" aria-hidden="true">
+    <span>Derecha del paciente</span>
+    <span>Izquierda del paciente</span>
+  </div>
+
+  @for (row of rows(); track row.label) {
+    <div class="row" role="group" [attr.aria-label]="row.label">
+      @for (teeth of row.quadrants; track $index) {
+        <div class="quadrant">
+          @for (tooth of teeth; track tooth.number) {
+            <button
+              type="button"
+              class="tooth"
+              [attr.data-tooth]="tooth.number"
+              [attr.aria-label]="tooth.description"
+              [attr.aria-pressed]="tooth.number === selected()"
+              (click)="toothClick.emit(tooth.number)"
+            >
+              <span class="number">
+                {{ tooth.number }}
+                @if (tooth.whole === 'Present') {
+                  <span class="present">✓</span>
+                }
+              </span>
+              <svg viewBox="-1 -1 42 42" aria-hidden="true" focusable="false">
+                @for (face of tooth.faces; track face.position) {
+                  <polygon
+                    [attr.points]="face.points"
+                    [attr.class]="'face ' + (face.tone ?? 'unrecorded')"
+                    [attr.data-surface]="face.surface"
+                  />
+                  @if (face.symbol) {
+                    <text [attr.x]="face.x" [attr.y]="face.y" [attr.class]="'symbol ' + face.tone">
+                      {{ face.symbol }}
+                    </text>
+                  }
+                }
+                @switch (tooth.whole) {
+                  @case ('Missing') {
+                    <path class="whole neutral" data-whole="Missing" d="M2 2 38 38M38 2 2 38" />
+                  }
+                  @case ('Crown') {
+                    <circle class="whole treated" data-whole="Crown" cx="20" cy="20" r="18.5" />
+                  }
+                  @case ('ExtractionIndicated') {
+                    <path
+                      class="whole attention"
+                      data-whole="ExtractionIndicated"
+                      d="M15 1V39M25 1V39"
+                    />
+                  }
+                }
+              </svg>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<div class="legend">
+  <p id="legend-surfaces">En una cara:</p>
+  <ul aria-labelledby="legend-surfaces">
+    @for (item of surfaceLegend; track item.label) {
+      <li>
+        <span [class]="'key ' + item.tone" aria-hidden="true">{{ item.symbol }}</span>
+        {{ item.label }}
+      </li>
+    }
+    <li><span class="key" aria-hidden="true"></span> Sin registro</li>
+  </ul>
+  <p id="legend-whole">En la pieza completa:</p>
+  <ul aria-labelledby="legend-whole">
+    @for (item of wholeLegend; track item.label) {
+      <li>
+        <span [class]="'key ' + item.tone" aria-hidden="true">{{ item.symbol }}</span>
+        {{ item.label }}
+      </li>
+    }
+  </ul>
+</div>

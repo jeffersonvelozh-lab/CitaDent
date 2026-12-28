@@ -1,5 +1,6 @@
 using Application.Appointments;
 using Application.Chairs;
+using Application.Clinical;
 using Application.Common;
 using Application.Dentists;
 using Application.Patients;
@@ -56,6 +57,9 @@ public static class DependencyInjection
         services.AddScoped<IDentistRepository, DentistRepository>();
         services.AddScoped<IScheduleBlockRepository, ScheduleBlockRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+        services.AddScoped<IMedicalHistoryRepository, MedicalHistoryRepository>();
+        services.AddScoped<IOdontogramRepository, OdontogramRepository>();
+        services.AddScoped<IClinicalNoteRepository, ClinicalNoteRepository>();
 
         return services;
     }
