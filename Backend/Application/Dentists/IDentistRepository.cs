@@ -11,6 +11,12 @@ public interface IDentistRepository
     Task<Dentist?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds the dentist linked to a user account, with the weekly schedule; null when the user is not a dentist.
+    /// Changes to the returned entity are saved by IUnitOfWork.
+    /// </summary>
+    Task<Dentist?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// The dentists with their schedules, ordered by last name, first name and id; inactive ones only when
     /// <paramref name="includeInactive"/>. They are not tracked.
     /// </summary>

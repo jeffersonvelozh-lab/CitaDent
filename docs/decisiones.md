@@ -494,3 +494,63 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Etiqueta:** `mvp` (anotada) en el commit de cierre, solo en local hasta que Jefferson decida subirla.
 - **Deudas** (detalle en "Límites conocidos" de `docs/traspaso.md`): fijar el SDK con `global.json`, limitar los intentos de login, la prueba de humo que no usa la imagen de Docker, la publicación con la CI en rojo sin probar y la demo sin reinicio automático de datos.
 **Motivo:** dejar el MVP publicado y documentado, con un camino claro hacia la Fase 1d.
+
+### Historia clínica y notas: dominio (1d-01)
+- **`MedicalHistory` y `ClinicalNote` son entidades aparte, cada una con `PatientId`**, en `Domain/Clinical`, y no una colección de notas dentro de la historia: se guardan y se consultan por separado, y en la 1d-06 la nota se podrá ligar a la cita sin cargar la historia.
+- **Una historia por paciente**, con todos los campos opcionales: tipo de sangre (`BloodType`, enum de A+ a O−, `byte` desde 1, como `DocumentType`), alergias, antecedentes médicos, medicamentos actuales y observaciones, cada texto de hasta 1000 caracteres. `Update` reemplaza la historia completa (un texto vacío borra el campo) y, como `Patient.Update`, valida todo antes de asignar. Que haya una sola por paciente lo garantizará la base (1d-03).
+- **Las notas solo se agregan:** no hay edición ni borrado; una corrección es una nota nueva, como en un registro clínico en papel y en la línea de RN-14. El texto es obligatorio (hasta 4000 caracteres) y `WrittenAt` lo pasa quien llama (el dominio no tiene reloj) y se guarda en UTC. Todavía no tiene `AppointmentId`: se agrega en la 1d-06.
+- **RN-15 (quién ve las notas) no está en el dominio:** es de Application y se implementa con los casos de uso (1d-04).
+**Motivo:** empezar la parte clínica por un modelo simple y probado, sin persistencia, que deje abiertas las decisiones de la 1d-03 a la 1d-06.
+
+### Odontograma: dominio (1d-02)
+- **Se guardan los cambios, no el estado:** cada `OdontogramEntry` lleva paciente, odontólogo, pieza, cara, estado y `RecordedAt` (UTC, lo pasa quien llama). No hay edición ni borrado (RN-14); una corrección es un cambio nuevo. `Odontogram` calcula el estado actual: vale el cambio más reciente de cada pieza y cara, y si dos tienen la misma fecha desempata el id, para que el resultado no dependa del orden de carga.
+- **`ToothNumber` valida la numeración FDI** (RN-13): cuadrantes 1 a 4 con 8 piezas y 5 a 8 con 5. Un rango 11–85 no basta, porque aceptaría 19, 20 o 56.
+- **Cinco caras:** palatina es la lingual de las piezas superiores e incisal es la oclusal de las anteriores; el nombre lo elegirá la interfaz.
+- **La cara es opcional:** sin cara, el estado es de la pieza completa (presente, ausente, corona, extracción indicada); con cara, sana, caries, restauración, sellante o fractura. Un estado en el lugar equivocado da `VALIDATION`; una pieza o cara inválida, `RN-13`.
+- **Las caras y la pieza completa son independientes:** una corona no borra lo registrado en las caras, y no se rechazan combinaciones como caries en una pieza ausente, porque ninguna regla lo pide.
+- **Límite:** un solo estado de pieza completa a la vez; por eso no se incluye la endodoncia, que suele coexistir con una corona.
+**Motivo:** cumplir RN-14 por diseño y evitar cambiar la tabla cuando se necesiten las piezas ausentes.
+
+### Persistencia de la parte clínica (1d-03)
+- **Tres tablas en una migración (`AddClinicalTables`):** `medical_histories`, `clinical_notes` y `odontogram_entries`. Solo agrega tablas.
+- **La base garantiza una historia por paciente** con el índice único de `patient_id`.
+- **La base repite los límites de RN-13** con restricciones `CHECK`: piezas FDI, caras de 1 a 5 y estados 1 a 5 solo con cara o 6 a 9 solo sin ella. Una prueba compara las piezas que acepta la base con las que acepta el dominio. Agregar un estado nuevo exige una migración que cambie `ck_odontogram_entries_condition`.
+- **No se borra un paciente ni un odontólogo con registros clínicos** (`RESTRICT`), en la línea de RN-11.
+- **Índices por paciente y fecha** en notas y odontograma, porque siempre se leen por paciente.
+- **Sin trigger contra modificaciones:** RN-14 la cumple el dominio, que no ofrece edición; un trigger complicaría corregir o limpiar los datos de la demo.
+- **Los repositorios quedan para la 1d-04**, cuando los casos de uso definan qué necesitan.
+**Motivo:** proteger los datos clínicos también en la base, sin adelantar decisiones de los casos de uso.
+
+### Permisos clínicos e historia clínica en la API (1d-04a)
+- **La 1d-04 se dividió en tres:** historia clínica (a), odontograma (b) y notas (c), porque sus permisos son distintos.
+- **Permisos de la parte clínica:**
+
+| | Odontólogo | Admin | Recepción |
+|---|---|---|---|
+| Historia clínica | lee y escribe | lee | sin acceso |
+| Odontograma | lee y escribe | lee | lee |
+| Notas clínicas | lee y escribe | lee | sin acceso (RN-15) |
+
+- **Solo escribe el odontólogo** (política nueva `DentistOnly`): las notas y los cambios del odontograma exigen un odontólogo como autor, y el Admin no lo es. La historia sigue la misma regla, aunque no guarda autor.
+- **Recepción no ve la historia clínica:** RN-15 solo restringe las notas, pero alergias y medicamentos son datos sensibles que no necesita para agendar. El odontograma sí lo verá, porque servirá para los presupuestos de la fase 2.
+- **Un paciente sin historia responde 200 con los campos vacíos**, y no 404, para que 404 signifique siempre que el paciente no existe.
+- **`PUT` crea o reemplaza la historia completa**, también de pacientes inactivos, como la edición de sus datos.
+**Motivo:** dar a cada rol solo los datos clínicos que necesita, con una regla de escritura única.
+
+### Odontograma en la API (1d-04b)
+- **El autor y la fecha no se aceptan del cliente:** el odontólogo se busca por el usuario del token (`IDentistRepository.GetByUserIdAsync`) y la fecha sale de `ClinicClock`. Un usuario con rol Dentist sin ficha de odontólogo recibe `VALIDATION`.
+- **Un cambio por petición**, como se usará en la pantalla (tocar una cara y elegir su estado). Guardar varios juntos se puede agregar después sin romper este endpoint.
+- **Cualquier odontólogo registra cambios en cualquier paciente**, sin exigir una cita previa: ninguna regla lo pide y cada cambio deja constancia de su autor.
+- **`GET` devuelve el estado actual y el historial juntos:** el estado se calcula a partir de todos los cambios, así que separarlos no ahorraría lecturas. Los nombres de los odontólogos (también inactivos) son los actuales, como en la agenda.
+- **No hay `PUT` ni `DELETE`** (RN-14): una corrección es un cambio nuevo.
+- **Pieza fuera de la numeración FDI: 422 `RN-13`.** Una cara o un estado con un nombre desconocido da 400 `VALIDATION`, porque se rechaza al leer el JSON.
+**Motivo:** que el historial clínico sea confiable y que la pantalla del odontograma se arme con una sola petición.
+
+### Notas clínicas en la API (1d-04c)
+- **RN-15 se valida en Application** (`ListClinicalNotesHandler`), como dice la regla: solo Odontólogo y Admin leen las notas. El `GET` no lleva política de rol a propósito, para que el 403 de Recepción incluya el código `RN-15`. Se revisa antes de buscar al paciente, así que tampoco revela si existe.
+- **Escribir usa la política `DentistOnly`**, como el resto de la parte clínica; ese 403 no lleva código de regla.
+- **Un odontólogo ve las notas de sus colegas:** RN-15 habla del rol, y para atender hace falta el historial completo.
+- **Las notas se paginan** (20 por defecto, máximo 100), de la más reciente a la más antigua: cada una puede tener 4000 caracteres y se acumulan por años.
+- **Autor y fecha como en el odontograma:** salen del token y del servidor. No hay `PUT` ni `DELETE`.
+- **Las notas todavía no se ligan a una cita:** es la 1d-06.
+**Motivo:** cumplir RN-15 donde se puede probar sin HTTP y con un error que la interfaz ya sabe traducir.

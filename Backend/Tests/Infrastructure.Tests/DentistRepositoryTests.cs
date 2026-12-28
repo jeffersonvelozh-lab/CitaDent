@@ -82,6 +82,20 @@ public class DentistRepositoryTests(PostgresFixture fixture) : IClassFixture<Pos
         Assert.Null(await new DentistRepository(context).GetByIdAsync(Guid.NewGuid()));
     }
 
+    [Fact]
+    public async Task GetByUserId_FindsTheDentistOfThatUserOnly()
+    {
+        var (user, dentist) = TestData.NewDentist();
+        var (otherUser, otherDentist) = TestData.NewDentist();
+        fixture.Save(user, dentist, otherUser, otherDentist);
+
+        await using var context = fixture.CreateContext();
+        var repository = new DentistRepository(context);
+
+        Assert.Equal(dentist.Id, (await repository.GetByUserIdAsync(user.Id))?.Id);
+        Assert.Null(await repository.GetByUserIdAsync(fixture.SeedUser.Id));
+    }
+
     // Weekly schedule: replaced as a whole
 
     [Fact]

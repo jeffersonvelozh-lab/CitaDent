@@ -1,6 +1,7 @@
 using Application.Appointments;
 using Application.Common;
 using Domain.Appointments;
+using Domain.Clinical;
 using Domain.Common;
 using Domain.Patients;
 using Domain.Procedures;
@@ -30,6 +31,12 @@ public class CitaDentDbContext(DbContextOptions<CitaDentDbContext> options, Time
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
     public DbSet<User> Users => Set<User>();
+
+    public DbSet<MedicalHistory> MedicalHistories => Set<MedicalHistory>();
+
+    public DbSet<ClinicalNote> ClinicalNotes => Set<ClinicalNote>();
+
+    public DbSet<OdontogramEntry> OdontogramEntries => Set<OdontogramEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
