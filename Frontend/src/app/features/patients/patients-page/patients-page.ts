@@ -68,7 +68,14 @@ export class PatientsPage {
 
   /** Only Admin and Reception can create and edit patients (the API enforces it too). */
   protected readonly canEdit = inject(AuthService).hasRole('Admin', 'Reception');
-  protected readonly columns = ['fullName', 'document', 'age', 'phone', 'status'] as const;
+  protected readonly columns = [
+    'fullName',
+    'document',
+    'age',
+    'phone',
+    'status',
+    'clinical',
+  ] as const;
   protected readonly searchControl = new FormControl('', { nonNullable: true });
   protected readonly search = signal<PatientSearch>({ term: '', includeInactive: false, page: 1 });
   protected readonly loading = signal(true);

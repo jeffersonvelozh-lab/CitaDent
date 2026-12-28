@@ -106,7 +106,7 @@ test('reception screens', async ({ page }) => {
   await shoot(page, 'agendar-cita', true);
 
   await page.goto('/pacientes');
-  await page.getByRole('link', { name: /Gabriela/ }).click();
+  await page.getByRole('link', { name: /^Gabriela/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Editar paciente' })).toBeVisible();
   await shoot(page, 'paciente');
 });

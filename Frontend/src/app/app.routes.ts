@@ -61,6 +61,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'pacientes/:id/odontograma',
+        title: 'Odontograma · CitaDent',
+        loadComponent: () =>
+          import('./features/patients/odontogram/odontogram-page/odontogram-page').then(
+            (m) => m.OdontogramPage,
+          ),
+      },
+      {
         path: 'catalogos',
         loadComponent: () =>
           import('./features/catalogs/catalogs-page/catalogs-page').then((m) => m.CatalogsPage),

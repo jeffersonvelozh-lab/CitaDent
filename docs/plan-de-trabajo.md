@@ -118,8 +118,10 @@ Reglas RN-13 a RN-15 (ver `docs/reglas-de-negocio.md`).
 - `[x] 1d-04a` **Historia clínica: casos de uso, repositorio y endpoints.** `GET` y `PUT /api/patients/{id}/medical-history`; el odontólogo lee y escribe, el Admin solo lee y Recepción no accede (política nueva `DentistOnly`). Sin historia registrada, `GET` responde 200 con los campos vacíos; `PUT` la crea o la reemplaza completa. CA: pruebas de Application con dobles, del repositorio y de integración (200, 400, 401, 403, 404).
 - `[x] 1d-04b` **Odontograma: casos de uso, repositorio y endpoints.** `GET /api/patients/{id}/odontogram` (estado actual e historial, para cualquier rol) y `POST /api/patients/{id}/odontogram/entries` (solo odontólogo; el autor sale del token). CA: pruebas de Application con dobles, del repositorio y de integración, con RN-13 y RN-14.
 - `[x] 1d-04c` **Notas clínicas: casos de uso, repositorio y endpoints.** `GET` y `POST /api/patients/{id}/clinical-notes`; el odontólogo lee y escribe, el Admin solo lee y Recepción recibe 403 `RN-15`. CA: pruebas de Application con dobles (RN-15 por rol), del repositorio y de integración.
-- `[ ] 1d-05` Pantalla del odontograma en Angular.
-- `[ ] 1d-06` Notas de la consulta ligadas a la cita completada.
+- `[x] 1d-05a` **Odontograma: ver.** `/pacientes/:id/odontograma`, para todos los roles: gráfico FDI con el estado de cada cara y pieza, piezas temporales opcionales, y detalle con historial de la pieza elegida (`?pieza=16`); enlace desde la lista de pacientes. CA: caras bien orientadas en cada cuadrante; el estado no depende solo del color; estados de carga, vacío y error.
+- `[ ] 1d-05b` **Odontograma: registrar cambios.** Solo el odontólogo elige una cara o la pieza completa y su nuevo estado. CA: el cambio se ve en el gráfico y en el historial; los errores de la API se muestran en español.
+- `[ ] 1d-05c` **Historia clínica: pantalla.** El odontólogo la lee y la edita, el Admin solo la lee y Recepción no la ve. CA: aviso de cambios sin guardar; los errores de la API se muestran en español.
+- `[ ] 1d-06` Notas de la consulta ligadas a la cita completada, con su pantalla.
 - `[ ] 1d-07` Cierre de fase.
 
 ---

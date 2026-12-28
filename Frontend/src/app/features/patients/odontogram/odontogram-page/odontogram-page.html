@@ -1,0 +1,66 @@
+<p class="back"><a routerLink="/pacientes">← Volver a pacientes</a></p>
+
+<h1>Odontograma</h1>
+@if (subtitle(); as text) {
+  <p class="subtitle">{{ text }}</p>
+}
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando odontograma" />
+}
+
+@if (errorMessage(); as message) {
+  <div class="error" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="retry()">Reintentar</button>
+  </div>
+} @else if (odontogram(); as data) {
+  @if (data.history.length === 0) {
+    <p class="empty">Este paciente aún no tiene registros en su odontograma.</p>
+  }
+
+  <mat-checkbox [checked]="showPrimary()" (change)="setShowPrimary($event.checked)">
+    Mostrar piezas temporales
+  </mat-checkbox>
+
+  <app-odontogram-chart
+    [current]="data.current"
+    [showPrimary]="showPrimary()"
+    [selected]="selected()"
+    (toothClick)="toggleTooth($event)"
+  />
+
+  <section class="detail" aria-labelledby="detail-title">
+    <!-- Always present, so a screen reader announces the tooth when it changes. -->
+    <h2 id="detail-title" aria-live="polite">
+      {{ detail() ? 'Pieza ' + detail()!.tooth : 'Detalle de la pieza' }}
+    </h2>
+
+    @if (detail(); as tooth) {
+      <dl class="states">
+        @for (state of tooth.states; track state.name) {
+          <div>
+            <dt>{{ state.name }}</dt>
+            <dd>{{ state.condition }}</dd>
+          </div>
+        }
+      </dl>
+
+      <h3>Historial</h3>
+      @if (tooth.history.length === 0) {
+        <p class="hint">Esta pieza no tiene cambios registrados.</p>
+      } @else {
+        <ol class="history">
+          @for (change of tooth.history; track change.id) {
+            <li>
+              <strong>{{ change.what }}</strong>
+              <span class="hint">{{ change.when }} · {{ change.who }}</span>
+            </li>
+          }
+        </ol>
+      }
+    } @else {
+      <p class="hint">Elige una pieza del gráfico para ver sus caras y su historial.</p>
+    }
+  </section>
+}

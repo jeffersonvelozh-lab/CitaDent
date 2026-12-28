@@ -99,6 +99,7 @@ describe('PatientsPage', () => {
         `${ageOn('1990-05-20', clinicToday())} años`,
         '0991234567',
         'Activo',
+        'Odontograma',
       ],
       [
         'John Smith',
@@ -106,6 +107,7 @@ describe('PatientsPage', () => {
         `${ageOn('2015-01-10', clinicToday())} años`,
         '—',
         'Inactivo',
+        'Odontograma',
       ],
     ]);
     expect(text()).toContain('2 pacientes');
@@ -237,11 +239,20 @@ describe('PatientsPage actions by role', () => {
     expect(element.querySelector('td a')?.getAttribute('href')).toBe('/pacientes/p-1');
   });
 
-  it('shows the list to a dentist without links', async () => {
+  it.each(['Admin', 'Reception', 'Dentist'] as const)(
+    'links to the odontogram of each patient for %s',
+    async (role) => {
+      const link = (await openAs(role)).querySelector('a[href="/pacientes/p-1/odontograma"]');
+
+      expect(link?.getAttribute('aria-label')).toBe('Odontograma de Ana Lucía Pérez Mora');
+    },
+  );
+
+  it('shows the list to a dentist without links to edit', async () => {
     const element = await openAs('Dentist');
 
     expect(element.querySelector('a[href="/pacientes/nuevo"]')).toBeNull();
-    expect(element.querySelector('td a')).toBeNull();
+    expect(element.querySelector('a[href="/pacientes/p-1"]')).toBeNull();
     expect(element.querySelector('td')?.textContent).toContain('Ana Lucía Pérez Mora');
   });
 });

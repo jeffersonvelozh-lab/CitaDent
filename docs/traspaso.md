@@ -1,7 +1,7 @@
 # CitaDent: documento de traspaso
 
 > Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent después del hito MVP".
-> Última actualización: 2026-12-28, tarea 1d-04c (notas clínicas en la API).
+> Última actualización: 2026-12-28, tarea 1d-05a (pantalla del odontograma, solo lectura).
 
 ## Qué es
 Aplicación web para un consultorio odontológico. Proyecto de portafolio (reinicio de MediCita). Autor: Jefferson (Ecuador; stack .NET/C#, Angular, SQL Server, TypeScript; aprendiendo Java).
@@ -29,7 +29,7 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 - Angular 21 en `Frontend/`: componentes standalone, signals, sin zone.js, Angular Material (M3). Desde `Frontend/`: `npm install` y `npm start` (`http://localhost:4200`, con `proxy.conf.json` hacia la API en el 5080). En producción lo entrega la propia API desde `wwwroot` (ver `FrontendHosting`): `docker compose --profile api up -d --build` lo deja en `http://localhost:8080`.
 - Estructura de `src/app/`: `core/` (sesión y guards, interceptor, errores en español en `errors/error-messages.ts`, formularios, fechas de la clínica), `shared/` (diálogo de confirmación, guard de cambios sin guardar), `layout/shell` (menú por rol, foco al cambiar de página) y `features/` (`agenda`, `patients`, `catalogs` con procedimientos, sillones y odontólogos con su horario, `users` y `auth`).
 - La sesión vive en `sessionStorage`; el interceptor pone el token y, ante un 401, cierra la sesión y lleva al login. Los textos de la interfaz están en español y los códigos de error de la API se traducen en un solo diccionario.
-- Pruebas: `npx ng test --watch=false` (Vitest con jsdom; 485 pruebas) y `npx ng build`. La CI corre las dos.
+- Pruebas: `npx ng test --watch=false` (Vitest con jsdom; 530 pruebas) y `npx ng build`. La CI corre las dos.
 - Prueba de humo (Playwright): `npx playwright install chromium` una vez y `npm run e2e`, con Docker levantado. Usa la base `citadent_e2e`, que se recrea en cada corrida con los datos de demostración (API en el 5081 y aplicación en el 4201); la base de desarrollo no se toca. `npm run capturas` regenera `docs/capturas/`. También corre en la CI (trabajo `e2e`).
 
 ## Despliegue
@@ -70,11 +70,11 @@ Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_ap
 - Fase 1b (API + JWT con roles Reception/Dentist/Admin): hecha. Resumen y deudas en la entrada "Cierre de la Fase 1b" de `docs/decisiones.md`.
 - **Fase 1c (pantallas Angular): hecha.** Resumen y deudas en la entrada "Cierre de la Fase 1c" de `docs/decisiones.md`.
 - **Hito MVP (despliegue): hecho.** Resumen y deudas en la entrada "Cierre del hito MVP" de `docs/decisiones.md`.
-- **Fase 1d (clínico/odontograma): en curso.** Hechas 1d-01 y 1d-02 (dominio), 1d-03 (tablas), 1d-04a, 1d-04b y 1d-04c (historia clínica, odontograma y notas en la API).
+- **Fase 1d (clínico/odontograma): en curso.** Hechas 1d-01 y 1d-02 (dominio), 1d-03 (tablas), 1d-04a, 1d-04b y 1d-04c (historia clínica, odontograma y notas en la API) y 1d-05a (ver el odontograma en Angular, en `features/patients/odontogram`).
 - Fase 2: planes de tratamiento, pagos, adjuntos, recordatorios.
 
 ## Siguiente paso
-1. **Tarea 1d-05**: pantalla del odontograma en Angular (rama `frontend-desarrollo`, que primero necesita los cambios del backend). Luego, 1d-06 y 1d-07.
+1. **Tarea 1d-05b**: registrar cambios en el odontograma desde la pantalla (rama `frontend-desarrollo`). Luego, 1d-05c (historia clínica), 1d-06 y 1d-07.
 2. Tareas sueltas que conviene planificar: fijar el SDK con `global.json` y limitar los intentos de login (ver "Límites conocidos").
 
 ## Límites conocidos

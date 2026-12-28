@@ -116,3 +116,9 @@ function monthName(month: number): string {
     new Date(Date.UTC(2000, month - 1, 1)),
   );
 }
+
+/** An instant (ISO with offset) at the clinic, in words: "8 de diciembre de 2026, 21:15". */
+export function formatDateTime(instant: string, timeZone = environment.clinicTimeZone): string {
+  const [year, month, date] = splitDate(clinicDayOf(instant, timeZone));
+  return `${date} de ${monthName(month)} de ${year}, ${clinicTime(instant, timeZone)}`;
+}

@@ -554,3 +554,14 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Autor y fecha como en el odontograma:** salen del token y del servidor. No hay `PUT` ni `DELETE`.
 - **Las notas todavía no se ligan a una cita:** es la 1d-06.
 **Motivo:** cumplir RN-15 donde se puede probar sin HTTP y con un error que la interfaz ya sabe traducir.
+
+### Pantalla del odontograma: ver (1d-05a)
+- **La 1d-05 se dividió en tres:** ver el odontograma (a), registrar cambios (b) y la pantalla de la historia clínica (c), que faltaba en el plan aunque su API ya existía.
+- **`/pacientes/:id/odontograma`, para todos los roles**, como la API. Se llega desde la columna "Clínica" de la lista de pacientes, que es el primer enlace que ve el odontólogo ahí. La pieza elegida vive en la URL (`?pieza=16`); un número que no es FDI se ignora.
+- **Gráfico en SVG propio, sin librerías:** cada pieza es un cuadrado con sus cinco caras. La vestibular mira hacia afuera y la mesial, a la línea media (`surfaceAt`, probado en los ocho cuadrantes). La derecha del paciente queda a la izquierda de la pantalla.
+- **Rojo para lo que requiere atención y azul para lo ya tratado**, siempre con una letra o marca y leyenda, para no depender del color. Lo no registrado queda en blanco, distinto de "sana".
+- **Cada pieza es un botón** con su estado en palabras ("Pieza 16: oclusal con caries"). Límite: con teclado hay que recorrerlas una a una con Tab (32, o 52 con las temporales).
+- **Nombres según la pieza:** palatina en las superiores y lingual en las inferiores; incisal en incisivos y caninos, y oclusal en las demás.
+- **Las piezas temporales se muestran al entrar** solo si el paciente es menor de edad o ya tiene registros en ellas; una casilla las muestra u oculta.
+- **`min-width: 0` en el contenido del layout:** sin eso, el gráfico ensanchaba toda la página en pantallas pequeñas en vez de desplazarse en su recuadro.
+**Motivo:** que cualquier rol entienda de un vistazo el estado de la boca y su historia, con teclado, lector de pantalla o teléfono.

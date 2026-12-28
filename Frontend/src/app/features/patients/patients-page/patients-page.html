@@ -88,6 +88,17 @@
           </td>
         </ng-container>
 
+        <ng-container matColumnDef="clinical">
+          <th mat-header-cell *matHeaderCellDef scope="col">Clínica</th>
+          <td mat-cell *matCellDef="let row">
+            <a
+              [routerLink]="['/pacientes', row.id, 'odontograma']"
+              [attr.aria-label]="'Odontograma de ' + row.fullName"
+              >Odontograma</a
+            >
+          </td>
+        </ng-container>
+
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
         <tr
           mat-row
