@@ -1,3 +1,4 @@
+using Domain.Appointments;
 using Domain.Common;
 
 namespace Domain.Clinical;
@@ -14,6 +15,9 @@ public sealed class ClinicalNote : Entity<Guid>
     public Guid PatientId { get; private set; }
 
     public Guid DentistId { get; private set; }
+
+    /// <summary>The completed appointment the note is about; null for a note written outside a visit.</summary>
+    public Guid? AppointmentId { get; private set; }
 
     public string Text { get; private set; }
 
@@ -49,5 +53,37 @@ public sealed class ClinicalNote : Entity<Guid>
             Text = Guard.NotBlank(text, "Text", TextMaxLength),
             WrittenAt = writtenAt.ToUniversalTime()
         };
+    }
+
+    /// <summary>
+    /// A note about a visit, for the patient of <paramref name="appointment"/>. The visit must have taken place
+    /// (Completed) and its assigned dentist signs the note. An appointment can have several notes, because a
+    /// correction is a new one.
+    /// </summary>
+    /// <param name="writtenAt">As in <see cref="Create"/>.</param>
+    public static ClinicalNote CreateForAppointment(
+        Appointment appointment,
+        Guid dentistId,
+        string text,
+        DateTimeOffset writtenAt)
+    {
+        ArgumentNullException.ThrowIfNull(appointment);
+
+        if (appointment.Status != AppointmentStatus.Completed)
+        {
+            throw new DomainException(
+                Guard.ValidationCode,
+                $"Only a completed appointment can have a clinical note, and this one is {appointment.Status}.");
+        }
+
+        if (appointment.DentistId != dentistId)
+        {
+            throw new DomainException(
+                Guard.ValidationCode, "Only the dentist of the appointment can sign its clinical note.");
+        }
+
+        var note = Create(appointment.PatientId, dentistId, text, writtenAt);
+        note.AppointmentId = appointment.Id;
+        return note;
     }
 }

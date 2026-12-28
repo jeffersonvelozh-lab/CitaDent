@@ -1,3 +1,4 @@
+using Domain.Appointments;
 using Domain.Clinical;
 using Domain.Patients;
 using Domain.Scheduling;
@@ -17,6 +18,9 @@ public sealed class ClinicalNoteConfiguration : IEntityTypeConfiguration<Clinica
 
         builder.HasOne<Patient>().WithMany().HasForeignKey(n => n.PatientId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Dentist>().WithMany().HasForeignKey(n => n.DentistId).OnDelete(DeleteBehavior.Restrict);
+
+        // Optional: a note may be about no visit. EF Core adds the index of the foreign key.
+        builder.HasOne<Appointment>().WithMany().HasForeignKey(n => n.AppointmentId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(n => n.Text).HasMaxLength(ClinicalNote.TextMaxLength).IsRequired();
         builder.Property(n => n.WrittenAt);

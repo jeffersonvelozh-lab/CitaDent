@@ -1,3 +1,4 @@
+using Application.Appointments;
 using Application.Common;
 using Application.Dentists;
 using Application.Patients;
@@ -12,7 +13,8 @@ namespace Application.Clinical;
 public sealed class ListClinicalNotesHandler(
     IPatientRepository patients,
     IClinicalNoteRepository notes,
-    IDentistRepository dentists) : IQueryHandler<ListClinicalNotesQuery, PagedResult<ClinicalNoteDto>>
+    IDentistRepository dentists,
+    IAppointmentRepository appointments) : IQueryHandler<ListClinicalNotesQuery, PagedResult<ClinicalNoteDto>>
 {
     public async Task<PagedResult<ClinicalNoteDto>> HandleAsync(
         ListClinicalNotesQuery query,
@@ -35,6 +37,13 @@ public sealed class ListClinicalNotesHandler(
         // Inactive ones too: they may have written some of the notes. A clinic has only a few dentists.
         var dentistsById = (await dentists.ListAsync(includeInactive: true, cancellationToken)).ToDictionary(d => d.Id);
 
-        return result.Map(note => ClinicalNoteDto.From(note, dentistsById[note.DentistId]));
+        var appointmentIds = result.Items.Select(n => n.AppointmentId).OfType<Guid>().Distinct().ToList();
+        var appointmentsById = (await appointments.ListByIdsAsync(appointmentIds, cancellationToken))
+            .ToDictionary(a => a.Id);
+
+        return result.Map(note => ClinicalNoteDto.From(
+            note,
+            dentistsById[note.DentistId],
+            note.AppointmentId is { } id ? appointmentsById[id] : null));
     }
 }

@@ -11,6 +11,18 @@ public sealed class AppointmentRepository(CitaDentDbContext context) : IAppointm
     public Task<Appointment?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Appointments.SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Appointment>> ListByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        // Nothing to look up, so no query: most pages of notes may have no appointment.
+        return ids.Count == 0
+            ? []
+            : await context.Appointments.AsNoTracking().Where(a => ids.Contains(a.Id)).ToListAsync(cancellationToken);
+    }
+
     public void Add(Appointment appointment) => context.Appointments.Add(appointment);
 
     public async Task<IReadOnlyList<Appointment>> ListScheduledOverlappingAsync(

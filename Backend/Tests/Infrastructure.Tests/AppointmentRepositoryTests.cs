@@ -357,4 +357,24 @@ public class AppointmentRepositoryTests(PostgresFixture fixture) : IClassFixture
 
         Assert.Equal(Slot, ScheduleInTheSlot(dentist, chair, context).Slot);
     }
+
+    [Fact]
+    public async Task ListByIds_ReturnsThoseAppointmentsInAnyState_Untracked()
+    {
+        var dentist = SaveDentist();
+        var chair = SaveChair();
+        var completed = ScheduleBlindly(fixture, dentist, chair, MondayAt(9, 0));
+        completed.Complete();
+        Save(completed);
+        var scheduled = Save(ScheduleBlindly(fixture, dentist, chair, MondayAt(10, 0)));
+        Save(ScheduleBlindly(fixture, dentist, chair, MondayAt(11, 0)));
+
+        await using var context = fixture.CreateContext();
+        var repository = new AppointmentRepository(context);
+        var found = await repository.ListByIdsAsync([completed.Id, scheduled.Id, Guid.CreateVersion7()]);
+
+        Assert.Equal(new[] { completed.Id, scheduled.Id }.Order(), found.Select(a => a.Id).Order());
+        Assert.Empty(await repository.ListByIdsAsync([]));
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
 }

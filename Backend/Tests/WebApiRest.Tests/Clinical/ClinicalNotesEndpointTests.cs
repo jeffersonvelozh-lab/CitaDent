@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Domain.Appointments;
 using Domain.Patients;
+using Domain.Procedures;
 using Domain.Scheduling;
 using Domain.Users;
 
@@ -23,13 +25,18 @@ public class ClinicalNotesEndpointTests : IClassFixture<CitaDentApiFactory>
         // The author of a note must exist, so this dentist is saved with its user.
         var user = User.Create($"dentist-{Guid.NewGuid():N}@citadent.test", "Carla Mora", "hash", UserRole.Dentist);
         _dentist = Dentist.Create(user.Id, "Carla", "Mora", $"LIC-{Guid.NewGuid():N}"[..20]);
+        _dentist.SetWeeklySchedule(Enum.GetValues<DayOfWeek>()
+            .Select(day => new WorkingHours(day, new TimeOnly(8, 0), new TimeOnly(18, 0)))
+            .ToList());
         factory.SaveInDatabase(user, _dentist);
         _client = factory.CreateClientForUser(user);
     }
 
     private static string Url(Guid patientId) => $"/api/patients/{patientId}/clinical-notes";
 
-    private Guid SavePatient()
+    private Guid SavePatient() => SaveNewPatient().Id;
+
+    private Patient SaveNewPatient()
     {
         var patient = Patient.Create(
             DocumentType.Passport,
@@ -39,7 +46,7 @@ public class ClinicalNotesEndpointTests : IClassFixture<CitaDentApiFactory>
             new DateOnly(1990, 3, 15),
             new DateOnly(2026, 12, 28));
         _factory.SaveInDatabase(patient);
-        return patient.Id;
+        return patient;
     }
 
     private async Task AddNoteAsync(Guid patientId, string text = NoteText)
@@ -168,5 +175,87 @@ public class ClinicalNotesEndpointTests : IClassFixture<CitaDentApiFactory>
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(url)).StatusCode);
         Assert.Equal(
             HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync(url, new { text = NoteText })).StatusCode);
+    }
+
+    // About an appointment
+
+    // Monday, December 7, 2026, 09:00 at the clinic.
+    private static readonly DateTimeOffset Visit = new(2026, 12, 7, 9, 0, 0, TimeSpan.FromHours(-5));
+
+    private Guid SaveAppointment(Patient patient, bool completed = true)
+    {
+        var zone = TimeZoneInfo.CreateCustomTimeZone("ecuador-test", TimeSpan.FromHours(-5), "Ecuador", "Ecuador");
+        var chair = Chair.Create($"Sillon {Guid.NewGuid():N}");
+        var procedure = Procedure.Create($"Limpieza {Guid.NewGuid():N}", null, 30, 25m);
+        var appointment = Appointment.Schedule(
+            patient, _dentist, chair, procedure, Visit, _factory.ActiveUser.Id, new SchedulingContext(zone, [], []));
+        if (completed)
+        {
+            appointment.Complete();
+        }
+
+        _factory.SaveInDatabase(chair, procedure, appointment);
+        return appointment.Id;
+    }
+
+    [Fact]
+    public async Task Post_AboutACompletedAppointment_Returns201_AndTheListTellsWhenItWas()
+    {
+        var patient = SaveNewPatient();
+        var appointmentId = SaveAppointment(patient);
+        await AddNoteAsync(patient.Id, "Sin consulta");
+
+        var response = await _client.PostAsJsonAsync(Url(patient.Id), new { text = NoteText, appointmentId });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await ReadAsync(response);
+        Assert.Equal(appointmentId, created.GetProperty("appointmentId").GetGuid());
+        Assert.Equal(Visit, created.GetProperty("appointmentStartsAt").GetDateTimeOffset());
+
+        var items = (await ReadAsync(await _client.GetAsync(Url(patient.Id)))).GetProperty("items");
+        Assert.Equal(appointmentId, items[0].GetProperty("appointmentId").GetGuid());
+        Assert.Equal(Visit, items[0].GetProperty("appointmentStartsAt").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, items[1].GetProperty("appointmentId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, items[1].GetProperty("appointmentStartsAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task Post_AboutAnAppointmentThatIsNotCompleted_Returns400Validation()
+    {
+        var patient = SaveNewPatient();
+        var appointmentId = SaveAppointment(patient, completed: false);
+
+        var response = await _client.PostAsJsonAsync(Url(patient.Id), new { text = NoteText, appointmentId });
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "VALIDATION");
+    }
+
+    [Fact]
+    public async Task Post_AboutTheAppointmentOfAColleague_Returns400Validation()
+    {
+        var patient = SaveNewPatient();
+        var appointmentId = SaveAppointment(patient);
+        var user = User.Create($"dentist-{Guid.NewGuid():N}@citadent.test", "Andrés Vega", "hash", UserRole.Dentist);
+        _factory.SaveInDatabase(user, Dentist.Create(user.Id, "Andrés", "Vega", $"LIC-{Guid.NewGuid():N}"[..20]));
+
+        var response = await _factory.CreateClientForUser(user)
+            .PostAsJsonAsync(Url(patient.Id), new { text = NoteText, appointmentId });
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "VALIDATION");
+    }
+
+    [Fact]
+    public async Task Post_AboutAnUnknownAppointmentOrOneOfAnotherPatient_Returns404()
+    {
+        var url = Url(SavePatient());
+        var ofAnotherPatient = SaveAppointment(SaveNewPatient());
+
+        foreach (var appointmentId in new[] { Guid.CreateVersion7(), ofAnotherPatient })
+        {
+            await AssertProblemAsync(
+                await _client.PostAsJsonAsync(url, new { text = NoteText, appointmentId }),
+                HttpStatusCode.NotFound,
+                "NOT-FOUND");
+        }
     }
 }

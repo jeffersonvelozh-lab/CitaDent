@@ -112,6 +112,10 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("appointment_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -140,6 +144,9 @@ namespace Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_clinical_notes");
+
+                    b.HasIndex("AppointmentId")
+                        .HasDatabaseName("ix_clinical_notes_appointment_id");
 
                     b.HasIndex("DentistId")
                         .HasDatabaseName("ix_clinical_notes_dentist_id");
@@ -631,6 +638,12 @@ namespace Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Domain.Clinical.ClinicalNote", b =>
                 {
+                    b.HasOne("Domain.Appointments.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_clinical_notes_appointments_appointment_id");
+
                     b.HasOne("Domain.Scheduling.Dentist", null)
                         .WithMany()
                         .HasForeignKey("DentistId")

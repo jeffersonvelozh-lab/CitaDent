@@ -34,7 +34,10 @@ public sealed class ClinicalNotesController : ControllerBase
         handler.HandleAsync(
             new ListClinicalNotesQuery(patientId, User.GetUserRole(), page, pageSize), cancellationToken);
 
-    /// <summary>Adds a note, signed by the dentist who is signed in.</summary>
+    /// <summary>
+    /// Adds a note, signed by the dentist who is signed in. With an appointment, it must be a completed one of this
+    /// patient, assigned to that dentist.
+    /// </summary>
     [HttpPost]
     [Authorize(Policy = AuthorizationPolicies.DentistOnly)]
     [ProducesResponseType<ClinicalNoteDto>(StatusCodes.Status201Created)]
@@ -47,7 +50,8 @@ public sealed class ClinicalNotesController : ControllerBase
         CancellationToken cancellationToken)
     {
         var created = await handler.HandleAsync(
-            new AddClinicalNoteCommand(patientId, request.Text ?? string.Empty, User.GetUserId()), cancellationToken);
+            new AddClinicalNoteCommand(patientId, request.Text ?? string.Empty, User.GetUserId(), request.AppointmentId),
+            cancellationToken);
 
         // A note has no address of its own: it is read with the patient's notes.
         return CreatedAtAction(nameof(List), new { patientId }, created);

@@ -1,9 +1,11 @@
 using Application.Clinical;
 using Application.Common;
 using Application.Tests.Fakes;
+using Domain.Appointments;
 using Domain.Clinical;
 using Domain.Common;
 using Domain.Patients;
+using Domain.Procedures;
 using Domain.Scheduling;
 using Domain.Users;
 
@@ -17,6 +19,7 @@ public class ClinicalNoteHandlersTests
     private readonly FakePatientRepository _patients = new();
     private readonly FakeDentistRepository _dentists = new();
     private readonly FakeClinicalNoteRepository _notes = new();
+    private readonly FakeAppointmentRepository _appointments = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly Patient _patient;
     private readonly Dentist _dentist;
@@ -35,17 +38,19 @@ public class ClinicalNoteHandlersTests
         Guid? patientId = null,
         int page = 1,
         int pageSize = 20) =>
-        new ListClinicalNotesHandler(_patients, _notes, _dentists)
+        new ListClinicalNotesHandler(_patients, _notes, _dentists, _appointments)
             .HandleAsync(new ListClinicalNotesQuery(patientId ?? _patient.Id, role, page, pageSize));
 
     private Task<ClinicalNoteDto> AddAsync(
         string text,
         int minutesLater = 0,
         Guid? patientId = null,
-        Guid? userId = null) =>
+        Guid? userId = null,
+        Guid? appointmentId = null) =>
         new AddClinicalNoteHandler(
-                _patients, _dentists, _notes, TestClinic.ClockAt(UtcNow.AddMinutes(minutesLater)), _unitOfWork)
-            .HandleAsync(new AddClinicalNoteCommand(patientId ?? _patient.Id, text, userId ?? _dentist.UserId));
+                _patients, _dentists, _notes, _appointments, TestClinic.ClockAt(UtcNow.AddMinutes(minutesLater)), _unitOfWork)
+            .HandleAsync(new AddClinicalNoteCommand(
+                patientId ?? _patient.Id, text, userId ?? _dentist.UserId, appointmentId));
 
     private async Task AssertNotAddedAsync(string code, Func<Task> add)
     {
@@ -148,7 +153,7 @@ public class ClinicalNoteHandlersTests
         Assert.Equal(UtcNow, saved.WrittenAt);
         Assert.Equal(
             new ClinicalNoteDto(
-                saved.Id, _patient.Id, _dentist.Id, "Carla Mora", "Caries en la pieza 16.", UtcNow),
+                saved.Id, _patient.Id, _dentist.Id, "Carla Mora", "Caries en la pieza 16.", UtcNow, null, null),
             result);
         Assert.Equal(1, _unitOfWork.SaveCount);
     }
@@ -168,4 +173,92 @@ public class ClinicalNoteHandlersTests
     public async Task Add_ForAnUnknownPatient_ThrowsNotFoundAndDoesNotSave() =>
         await AssertNotAddedAsync(
             ApplicationErrorCodes.NotFound, () => AddAsync("Control", patientId: Guid.CreateVersion7()));
+
+    // About an appointment
+
+    // Monday, December 7, 2026, 09:00 in Ecuador.
+    private static readonly DateTimeOffset Visit = new(2026, 12, 7, 14, 0, 0, TimeSpan.Zero);
+
+    /// <summary>An appointment of the patient with the dentist, completed unless told otherwise.</summary>
+    private Appointment SeedAppointment(Patient? patient = null, bool completed = true)
+    {
+        _dentist.SetWeeklySchedule([new WorkingHours(DayOfWeek.Monday, new TimeOnly(8, 0), new TimeOnly(12, 0))]);
+        var appointment = _appointments.Seed(Appointment.Schedule(
+            patient ?? _patient,
+            _dentist,
+            Chair.Create("Sillón 1"),
+            Procedure.Create("Limpieza", null, 30, 25m),
+            Visit,
+            Guid.CreateVersion7(),
+            new SchedulingContext(TestClinic.Ecuador, [], [])));
+
+        if (completed)
+        {
+            appointment.Complete();
+        }
+
+        return appointment;
+    }
+
+    [Fact]
+    public async Task Add_AboutACompletedAppointment_KeepsItAndReturnsWhenItWas()
+    {
+        var appointment = SeedAppointment();
+
+        var result = await AddAsync("Control", appointmentId: appointment.Id);
+
+        Assert.Equal(appointment.Id, Assert.Single(_notes.All).AppointmentId);
+        Assert.Equal(appointment.Id, result.AppointmentId);
+        Assert.Equal(Visit, result.AppointmentStartsAt);
+        Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task Add_AboutAnAppointmentThatIsNotCompleted_ThrowsValidationAndDoesNotSave()
+    {
+        var appointment = SeedAppointment(completed: false);
+
+        await AssertNotAddedAsync(
+            DomainException.ValidationCode, () => AddAsync("Control", appointmentId: appointment.Id));
+    }
+
+    [Fact]
+    public async Task Add_AboutTheAppointmentOfAColleague_ThrowsValidationAndDoesNotSave()
+    {
+        var appointment = SeedAppointment();
+
+        await AssertNotAddedAsync(
+            DomainException.ValidationCode,
+            () => AddAsync("Control", userId: _colleague.UserId, appointmentId: appointment.Id));
+    }
+
+    [Fact]
+    public async Task Add_AboutAnUnknownAppointment_ThrowsNotFoundAndDoesNotSave() =>
+        await AssertNotAddedAsync(
+            ApplicationErrorCodes.NotFound, () => AddAsync("Control", appointmentId: Guid.CreateVersion7()));
+
+    [Fact]
+    public async Task Add_AboutTheAppointmentOfAnotherPatient_ThrowsNotFoundAndDoesNotSave()
+    {
+        var other = _patients.Seed(Patient.Create(
+            DocumentType.Cedula, "1710034065", "Ana", "Pérez", new DateOnly(1990, 5, 20), new DateOnly(2026, 11, 1)));
+        var appointment = SeedAppointment(other);
+
+        await AssertNotAddedAsync(
+            ApplicationErrorCodes.NotFound, () => AddAsync("Control", appointmentId: appointment.Id));
+    }
+
+    [Fact]
+    public async Task List_TellsTheAppointmentOfEachNote()
+    {
+        var appointment = SeedAppointment();
+        await AddAsync("De la consulta", appointmentId: appointment.Id);
+        await AddAsync("Corrección", minutesLater: 1, appointmentId: appointment.Id);
+        await AddAsync("Suelta", minutesLater: 2);
+
+        var result = await ListAsync();
+
+        Assert.Equal([null, appointment.Id, appointment.Id], result.Items.Select(n => n.AppointmentId));
+        Assert.Equal([null, Visit, Visit], result.Items.Select(n => n.AppointmentStartsAt));
+    }
 }

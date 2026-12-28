@@ -578,3 +578,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Pestañas "Odontograma" e "Historia clínica"** (`clinical-nav`) en las dos pantallas. Recepción no las ve, porque solo tiene acceso al odontograma.
 - **Sin aviso de edición simultánea:** si dos personas editan la misma historia, gana la última en guardar. Detectarlo exige control de concurrencia en el backend.
 **Motivo:** que lo importante (las alergias) se vea primero y que editar sea una acción deliberada.
+
+### Nota clínica ligada a la cita (1d-06a)
+- **La 1d-06 se dividió en tres:** API (a), pestaña de notas (b) y nota desde la agenda (c).
+- **La cita es opcional** (`clinical_notes.appointment_id` acepta nulos): las notas anteriores siguen siendo válidas y se puede anotar algo fuera de una consulta.
+- **Con cita, el dominio exige que esté Completada y que firme su odontólogo asignado** (`ClinicalNote.CreateForAppointment`); si no, `VALIDATION`, porque no hay una RN para esto. El paciente se toma de la cita, así que nunca pueden no coincidir. Un colega puede escribir una nota sin cita.
+- **Una cita inexistente o de otro paciente responde 404** (Application), sin distinguir los dos casos.
+- **Varias notas por cita:** las notas no se editan, así que una corrección es otra nota. Por eso el índice no es único.
+- **`GET` devuelve `appointmentStartsAt`**, para mostrar de qué consulta es la nota sin otra petición. Las citas de una página se leen en una sola consulta.
+**Motivo:** saber qué se hizo en cada consulta y que lo firme quien atendió, sin obligar a que toda nota tenga una cita.

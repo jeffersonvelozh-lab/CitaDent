@@ -8,6 +8,11 @@ public interface IAppointmentRepository
     /// <summary>Finds an appointment by id. Changes to the returned entity are saved by IUnitOfWork.</summary>
     Task<Appointment?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>The appointments with those ids, in no particular order and not tracked. Unknown ids are left out.</summary>
+    Task<IReadOnlyList<Appointment>> ListByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// The Scheduled appointments of the dentist or of the chair that overlap <paramref name="slot"/>, not
     /// tracked. The slot is half-open, so one that ends when it starts (RN-04) is left out, and so are
