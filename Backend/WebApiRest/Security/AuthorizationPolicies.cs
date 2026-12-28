@@ -16,6 +16,9 @@ public static class AuthorizationPolicies
     /// <summary>Clinical work (RN-09, RN-15): dentist and admin.</summary>
     public const string ClinicalAccess = nameof(ClinicalAccess);
 
+    /// <summary>Writing clinical records: only a dentist, who is their author. An admin just reads them.</summary>
+    public const string DentistOnly = nameof(DentistOnly);
+
     public static IServiceCollection AddCitaDentAuthorization(this IServiceCollection services)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -27,7 +30,8 @@ public static class AuthorizationPolicies
             .AddPolicy(StaffWithAgendaAccess, policy =>
                 policy.RequireRole(nameof(UserRole.Admin), nameof(UserRole.Reception)))
             .AddPolicy(ClinicalAccess, policy =>
-                policy.RequireRole(nameof(UserRole.Admin), nameof(UserRole.Dentist)));
+                policy.RequireRole(nameof(UserRole.Admin), nameof(UserRole.Dentist)))
+            .AddPolicy(DentistOnly, policy => policy.RequireRole(nameof(UserRole.Dentist)));
 
         return services;
     }

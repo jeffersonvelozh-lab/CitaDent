@@ -520,3 +520,19 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Sin trigger contra modificaciones:** RN-14 la cumple el dominio, que no ofrece edición; un trigger complicaría corregir o limpiar los datos de la demo.
 - **Los repositorios quedan para la 1d-04**, cuando los casos de uso definan qué necesitan.
 **Motivo:** proteger los datos clínicos también en la base, sin adelantar decisiones de los casos de uso.
+
+### Permisos clínicos e historia clínica en la API (1d-04a)
+- **La 1d-04 se dividió en tres:** historia clínica (a), odontograma (b) y notas (c), porque sus permisos son distintos.
+- **Permisos de la parte clínica:**
+
+| | Odontólogo | Admin | Recepción |
+|---|---|---|---|
+| Historia clínica | lee y escribe | lee | sin acceso |
+| Odontograma | lee y escribe | lee | lee |
+| Notas clínicas | lee y escribe | lee | sin acceso (RN-15) |
+
+- **Solo escribe el odontólogo** (política nueva `DentistOnly`): las notas y los cambios del odontograma exigen un odontólogo como autor, y el Admin no lo es. La historia sigue la misma regla, aunque no guarda autor.
+- **Recepción no ve la historia clínica:** RN-15 solo restringe las notas, pero alergias y medicamentos son datos sensibles que no necesita para agendar. El odontograma sí lo verá, porque servirá para los presupuestos de la fase 2.
+- **Un paciente sin historia responde 200 con los campos vacíos**, y no 404, para que 404 signifique siempre que el paciente no existe.
+- **`PUT` crea o reemplaza la historia completa**, también de pacientes inactivos, como la edición de sus datos.
+**Motivo:** dar a cada rol solo los datos clínicos que necesita, con una regla de escritura única.
