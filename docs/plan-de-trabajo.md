@@ -124,7 +124,7 @@ Reglas RN-13 a RN-15 (ver `docs/reglas-de-negocio.md`).
 - `[x] 1d-06a` **Nota ligada a la cita: dominio, migración y API.** `appointmentId` opcional en las notas; con cita, debe ser del paciente, estar Completada y ser del odontólogo que firma. Migración `AddClinicalNoteAppointment`. CA: pruebas de dominio por estado de la cita, de Application con dobles, contra PostgreSQL y de integración (201, 400, 404).
 - `[x] 1d-06b` **Notas: pantalla.** Pestaña "Notas" del paciente: el odontólogo lee y escribe, el Admin solo lee y Recepción no la ve. CA: la nota de una consulta muestra su fecha; los errores de la API se muestran en español.
 - `[x] 1d-06c` **Nota desde la agenda.** El odontólogo asignado escribe la nota de una cita completada desde la agenda. CA: la nota queda ligada a esa cita.
-- `[ ] 1d-07` Cierre de fase.
+- `[x] 1d-07` **Cierre de fase.** Paso clínico en la prueba de humo, capturas del odontograma y de la historia clínica, README, `docs/traspaso.md` y entrada de cierre en `docs/decisiones.md`.
 
 ---
 

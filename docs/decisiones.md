@@ -600,3 +600,15 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Con texto escrito, Escape o un clic fuera no cierran el diálogo**, y "Volver" pide confirmación.
 - **Los mensajes con botón se retiran al salir de la agenda**, para que no ofrezcan algo fuera de contexto.
 **Motivo:** que la nota quede ligada a la consulta sin tener que buscar la cita, y en el momento en que el odontólogo la termina.
+
+### Cierre de la Fase 1d (1d-07)
+- **Qué quedó:** historia clínica (una por paciente), odontograma con numeración FDI y su historial, y notas clínicas, sueltas o ligadas a una cita completada; en el dominio, la base, la API y las pantallas. RN-13 y RN-14 están en el dominio y RN-15 en Application.
+- **Permisos:** el odontólogo lee y escribe; el Admin solo lee; Recepción solo ve el odontograma.
+- **La prueba de humo suma un paso clínico:** una odontóloga registra una caries y escribe una nota. Así la CI también protege esta parte antes de publicar.
+- **Capturas:** se agregan `odontograma.png` e `historia-clinica.png`; `npm run capturas` registra antes los datos ficticios que muestran.
+- **Verificación al cierre:** 1409 pruebas del backend, 605 del frontend y la prueba de humo, en verde en local. La CI todavía no corrió sobre esta fase: lo hará en el PR a `main`.
+- **Al publicar** se aplican solas las migraciones que falten en la base de la demo, entre ellas `AddClinicalTables` y `AddClinicalNoteAppointment`. Solo agregan tablas, una columna que acepta nulos e índices, así que no tocan los datos existentes.
+- **Demo pública:** cualquiera con la contraseña puede escribir registros clínicos que la aplicación no borra. Se acepta y se avisa en el README; la base se puede vaciar cuando haga falta.
+- **Etiqueta:** `fase-1d` (anotada) en el commit de cierre, solo en local hasta que Jefferson decida subirla.
+- **Deudas** (detalle en "Límites conocidos" de `docs/traspaso.md`): sin control de edición simultánea en la historia; la base no impide alterar notas ni odontograma a quien tenga acceso directo; un solo estado de pieza completa a la vez; y la agenda no marca qué citas ya tienen nota.
+**Motivo:** dejar la parte clínica completa, probada y documentada antes de publicarla y empezar la Fase 2.

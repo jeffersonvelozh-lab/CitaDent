@@ -1,7 +1,7 @@
 # CitaDent: documento de traspaso
 
-> Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent después del hito MVP".
-> Última actualización: 2026-12-28, tarea 1d-06c (nota de la consulta desde la agenda).
+> Pega este archivo al inicio de un chat nuevo y di: "Continuemos CitaDent después de la Fase 1d".
+> Última actualización: 2026-12-28, tarea 1d-07 (cierre de la Fase 1d).
 
 ## Qué es
 Aplicación web para un consultorio odontológico. Proyecto de portafolio (reinicio de MediCita). Autor: Jefferson (Ecuador; stack .NET/C#, Angular, SQL Server, TypeScript; aprendiendo Java).
@@ -41,7 +41,7 @@ Aplicación web para un consultorio odontológico. Proyecto de portafolio (reini
 
 ## Estructura (Backend)
 - `Domain/`: Common (Entity, DomainException, TimeRange, Guard), Procedures, Patients (EcuadorianId), Scheduling (Dentist, WorkingHours, Chair, ScheduleBlock), Appointments (Appointment, AppointmentStatus, SchedulingContext), Clinical (MedicalHistory, ClinicalNote, ToothNumber, OdontogramEntry, Odontogram; con tablas, repositorios y API).
-- `Infrastructure/`: DependencyInjection, Persistence/CitaDentDbContext, Configurations/*, Migrations (InitialCreate, AddCoreTables, AddAppointmentOverlapConstraints, AddUsers, AddDentistLicenseUniqueIndex, AddAppointmentEndsAtIndex, AddClinicalTables).
+- `Infrastructure/`: DependencyInjection, Persistence/CitaDentDbContext, Configurations/*, Migrations (InitialCreate, AddCoreTables, AddAppointmentOverlapConstraints, AddUsers, AddDentistLicenseUniqueIndex, AddAppointmentEndsAtIndex, AddClinicalTables, AddClinicalNoteAppointment).
 - `tools/perf/`: scripts para medir las consultas de agenda en una base temporal (`agenda-load.sql` siembra citas y bloqueos ficticios; `agenda-explain.sql` muestra los planes). Cómo usarlos: encabezado de cada script y entrada 1b-18b de `docs/decisiones.md`.
 - `Tests/`: Domain.Tests, Application.Tests, Infrastructure.Tests, WebApiRest.Tests (`WebApplicationFactory`; reutiliza `PostgresFixture` enlazado; el recorrido completo por HTTP está en `EndToEnd/`).
 - `WebApiRest/`: controladores delgados, `Contracts/` (cuerpos de solicitud), `Errors/` (traducción a `ProblemDetails`), `Security/` (JWT y políticas), `OpenApi/` (esquema Bearer del documento OpenAPI) y `Startup/` (siembras).
@@ -70,12 +70,13 @@ Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_ap
 - Fase 1b (API + JWT con roles Reception/Dentist/Admin): hecha. Resumen y deudas en la entrada "Cierre de la Fase 1b" de `docs/decisiones.md`.
 - **Fase 1c (pantallas Angular): hecha.** Resumen y deudas en la entrada "Cierre de la Fase 1c" de `docs/decisiones.md`.
 - **Hito MVP (despliegue): hecho.** Resumen y deudas en la entrada "Cierre del hito MVP" de `docs/decisiones.md`.
-- **Fase 1d (clínico/odontograma): en curso.** Hechas 1d-01 y 1d-02 (dominio), 1d-03 (tablas), 1d-04a, 1d-04b y 1d-04c (historia clínica, odontograma y notas en la API) y 1d-05a, 1d-05b y 1d-05c (odontograma e historia clínica en Angular, en `features/patients/odontogram` y `features/patients/medical-history`), 1d-06a (nota clínica ligada a una cita completada, en la API), 1d-06b (pestaña "Notas", en `features/patients/clinical-notes`) y 1d-06c (nota de la consulta desde la agenda, en `features/agenda/visit-note-dialog`).
+- **Fase 1d (clínico/odontograma): hecha.** Resumen y deudas en la entrada "Cierre de la Fase 1d" de `docs/decisiones.md`. Pantallas en `features/patients/` (`odontogram`, `medical-history`, `clinical-notes`) y `features/agenda/visit-note-dialog`.
 - Fase 2: planes de tratamiento, pagos, adjuntos, recordatorios.
 
 ## Siguiente paso
-1. **Tarea 1d-07**: cierre de la fase 1d (incluye regenerar las capturas del README con `npm run capturas`).
-2. Tareas sueltas que conviene planificar: fijar el SDK con `global.json` y limitar los intentos de login (ver "Límites conocidos").
+1. **Publicar la Fase 1d:** subir la rama y abrir el PR a `main`; al fusionarlo con la CI en verde, Render publica y aplica las migraciones al arrancar.
+2. **Fase 2:** dividirla en tareas, empezando por los planes de tratamiento (RN-17), de los que dependen los pagos y saldos (RN-18 y RN-19).
+3. Tareas sueltas que conviene planificar: fijar el SDK con `global.json` y limitar los intentos de login (ver "Límites conocidos").
 
 ## Límites conocidos
 - La agenda no marca qué citas completadas ya tienen nota; se ve en la pestaña "Notas" del paciente. Mostrarlo exige que la API de la agenda lo devuelva.
@@ -102,7 +103,7 @@ Restricciones EXCLUDE (btree_gist) `ex_appointments_dentist_no_overlap` y `ex_ap
 - El login no limita los intentos.
 - La prueba de humo de la CI corre contra `ng serve`, no contra la imagen de Docker que publica Render: un fallo propio de la imagen solo se ve al desplegar (Render mantiene la versión anterior).
 - No se probó a propósito que una CI en rojo detenga la publicación; se confía en cómo funciona `checksPass`.
-- Con la contraseña pública, cualquiera puede cambiar los datos de la demo, y no hay un reinicio automático: para volver a empezar hay que vaciar la base de Neon y reiniciar el servicio.
+- Con la contraseña pública, cualquiera puede cambiar los datos de la demo (también escribir notas y cambios del odontograma, que la aplicación no permite borrar), y no hay un reinicio automático: para volver a empezar hay que vaciar la base de Neon y reiniciar el servicio.
 - Plan gratuito: el servicio se duerme tras 15 minutos sin visitas y tarda cerca de un minuto en despertar; el login tarda unos 3 segundos con 0.1 CPU.
 - La búsqueda de pacientes distingue tildes ("perez" no encuentra "Pérez") y no tiene índice de texto: ignorar tildes requiere `unaccent` y acelerarla `pg_trgm`, ambas con migración.
 
