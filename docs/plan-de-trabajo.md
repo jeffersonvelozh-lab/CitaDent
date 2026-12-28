@@ -114,7 +114,7 @@ Reglas RN-13 a RN-15 (ver `docs/reglas-de-negocio.md`).
 
 - `[x] 1d-01` **Dominio de la historia clínica del paciente y sus notas.** `MedicalHistory` (una por paciente: tipo de sangre `BloodType`, alergias, antecedentes, medicamentos actuales y observaciones, todos opcionales; `Update` reemplaza todo y si falla no cambia nada) y `ClinicalNote` (paciente, odontólogo, texto obligatorio y momento en UTC pasado como parámetro; solo se agregan, no se editan). CA: pruebas de dominio de creación, validación y actualización sin cambios parciales.
 - `[x] 1d-02` **Dominio del odontograma.** `ToothNumber` (numeración FDI, RN-13), `OdontogramEntry` (un cambio con odontólogo y fecha en UTC, en una cara o en la pieza completa; solo se agregan, RN-14) y `Odontogram` (estado actual calculado a partir de los cambios). CA: pruebas de dominio de las 52 piezas válidas, los estados por cara y por pieza, y el historial que se conserva.
-- `[ ] 1d-03` Persistencia y migración.
+- `[x] 1d-03` **Persistencia y migración.** Tablas `medical_histories` (una por paciente), `clinical_notes` y `odontogram_entries` con sus restricciones; migración `AddClinicalTables`. Los repositorios quedan para la 1d-04, con los casos de uso. CA: pruebas contra PostgreSQL de guardar y leer, de la historia única, de las piezas FDI que acepta la base y de que no se borra un paciente u odontólogo con registros clínicos.
 - `[ ] 1d-04` Casos de uso y endpoints; permisos (Odontólogo escribe, Recepción solo lee lo permitido).
 - `[ ] 1d-05` Pantalla del odontograma en Angular.
 - `[ ] 1d-06` Notas de la consulta ligadas a la cita completada.

@@ -510,3 +510,13 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Las caras y la pieza completa son independientes:** una corona no borra lo registrado en las caras, y no se rechazan combinaciones como caries en una pieza ausente, porque ninguna regla lo pide.
 - **Límite:** un solo estado de pieza completa a la vez; por eso no se incluye la endodoncia, que suele coexistir con una corona.
 **Motivo:** cumplir RN-14 por diseño y evitar cambiar la tabla cuando se necesiten las piezas ausentes.
+
+### Persistencia de la parte clínica (1d-03)
+- **Tres tablas en una migración (`AddClinicalTables`):** `medical_histories`, `clinical_notes` y `odontogram_entries`. Solo agrega tablas.
+- **La base garantiza una historia por paciente** con el índice único de `patient_id`.
+- **La base repite los límites de RN-13** con restricciones `CHECK`: piezas FDI, caras de 1 a 5 y estados 1 a 5 solo con cara o 6 a 9 solo sin ella. Una prueba compara las piezas que acepta la base con las que acepta el dominio. Agregar un estado nuevo exige una migración que cambie `ck_odontogram_entries_condition`.
+- **No se borra un paciente ni un odontólogo con registros clínicos** (`RESTRICT`), en la línea de RN-11.
+- **Índices por paciente y fecha** en notas y odontograma, porque siempre se leen por paciente.
+- **Sin trigger contra modificaciones:** RN-14 la cumple el dominio, que no ofrece edición; un trigger complicaría corregir o limpiar los datos de la demo.
+- **Los repositorios quedan para la 1d-04**, cuando los casos de uso definan qué necesitan.
+**Motivo:** proteger los datos clínicos también en la base, sin adelantar decisiones de los casos de uso.

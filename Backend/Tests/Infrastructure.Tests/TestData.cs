@@ -1,4 +1,5 @@
 using Domain.Appointments;
+using Domain.Patients;
 using Domain.Scheduling;
 using Domain.Users;
 
@@ -32,6 +33,15 @@ internal static class TestData
 
         return (user, dentist);
     }
+
+    // Documents are unique in the database, so each patient gets its own passport.
+    public static Patient NewPatient() => Patient.Create(
+        DocumentType.Passport,
+        $"P{Guid.NewGuid():N}"[..12].ToUpperInvariant(),
+        "Luis",
+        "Andrade",
+        new DateOnly(1985, 3, 10),
+        new DateOnly(2026, 12, 28));
 
     // Emails are unique in the database, so each user gets its own.
     public static User NewUser(UserRole role) =>
