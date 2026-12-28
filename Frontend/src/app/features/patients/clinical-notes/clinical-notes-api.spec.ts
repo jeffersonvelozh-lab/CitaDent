@@ -26,12 +26,15 @@ describe('ClinicalNotesApi', () => {
     call.flush({});
   });
 
-  it('adds a note', () => {
-    api.add('p-1', { text: 'Control' }).subscribe();
+  it.each([{ text: 'Control' }, { text: 'Control', appointmentId: 'a-1' }])(
+    'adds %j',
+    (request) => {
+      api.add('p-1', request).subscribe();
 
-    const call = backend.expectOne('/api/patients/p-1/clinical-notes');
-    expect(call.request.method).toBe('POST');
-    expect(call.request.body).toEqual({ text: 'Control' });
-    call.flush({});
-  });
+      const call = backend.expectOne('/api/patients/p-1/clinical-notes');
+      expect(call.request.method).toBe('POST');
+      expect(call.request.body).toEqual(request);
+      call.flush({});
+    },
+  );
 });

@@ -19,4 +19,6 @@ export interface ClinicalNote {
 /** Body of `POST /api/patients/{id}/clinical-notes`: the API adds the dentist and the date. */
 export interface ClinicalNoteRequest {
   readonly text: string;
+  /** A completed appointment of the patient, assigned to that dentist; left out for no visit. */
+  readonly appointmentId?: string;
 }

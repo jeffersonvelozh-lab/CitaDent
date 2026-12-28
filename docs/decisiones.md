@@ -593,3 +593,10 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **La página va en la URL (`?page=2`)**, como en la lista de pacientes. Si la página ya no existe, se pasa a la última.
 - **Al guardar se vuelve a la primera página**, donde está la nota nueva. Si la lista no se puede actualizar, se avisa que la nota sí se guardó, para que nadie la escriba dos veces.
 **Motivo:** leer el historial rápido y escribir sin sorpresas, porque una nota no se edita ni se borra.
+
+### Nota de la consulta desde la agenda (1d-06c)
+- **"Escribir nota" es una acción más del menú de la cita** (`availableActions`): solo en citas Completadas y solo para su odontólogo asignado, igual que en la API. Sigue disponible aunque ya haya una nota, porque una corrección es otra nota.
+- **Al completar una cita, el odontólogo recibe el ofrecimiento de escribirla** en el mensaje de confirmación (10 segundos). No se abre sola: completar y escribir son dos cosas, y puede hacerlo después desde el menú.
+- **Con texto escrito, Escape o un clic fuera no cierran el diálogo**, y "Volver" pide confirmación.
+- **Los mensajes con botón se retiran al salir de la agenda**, para que no ofrezcan algo fuera de contexto.
+**Motivo:** que la nota quede ligada a la consulta sin tener que buscar la cita, y en el momento en que el odontólogo la termina.

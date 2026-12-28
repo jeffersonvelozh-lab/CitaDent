@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   catchError,
@@ -45,13 +45,19 @@ import { AgendaActionEvent, AgendaTable } from '../agenda-table/agenda-table';
 import { AppointmentAction, availableActions } from '../appointment-actions';
 import { AppointmentsApi } from '../appointments-api';
 import { openCancelAppointmentDialog } from '../cancel-appointment-dialog/cancel-appointment-dialog';
+import { openVisitNoteDialog } from '../visit-note-dialog/visit-note-dialog';
 
 const SNACK_BAR_MS = 4000;
+/** Longer when the message offers something to do. */
+const OFFER_SNACK_BAR_MS = 10_000;
 
 /** The API answers VALIDATION when the appointment has not started yet. */
 export const NOT_STARTED_MESSAGE = 'La cita todavía no empieza.';
 
-const DONE_MESSAGES: Readonly<Record<AppointmentAction, string>> = {
+/** The actions that change the state of the appointment. */
+type StatusAction = Exclude<AppointmentAction, 'writeNote'>;
+
+const DONE_MESSAGES: Readonly<Record<StatusAction, string>> = {
   cancel: 'Cita cancelada.',
   complete: 'Cita completada.',
   noShow: 'Inasistencia registrada.',
@@ -95,6 +101,8 @@ export class AgendaPage {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly reload$ = new Subject<void>();
+  /** The last message that offers an action, which only makes sense on this page. */
+  private offer: MatSnackBarRef<TextOnlySnackBar> | null = null;
 
   protected readonly today = clinicToday();
   protected readonly isDentist = this.auth.hasRole('Dentist');
@@ -166,6 +174,8 @@ export class AgendaPage {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.offer?.dismiss());
+
     const dentists$ = inject(DentistsApi)
       .list()
       .pipe(
@@ -254,8 +264,15 @@ export class AgendaPage {
     this.reload$.next();
   }
 
-  /** Runs the action picked in the table; afterwards the agenda is loaded again either way. */
+  /**
+   * Runs the action picked in the table. After one that changes the state, the agenda is loaded
+   * again either way.
+   */
   protected onAct({ item, action }: AgendaActionEvent): void {
+    if (action === 'writeNote') {
+      this.writeNote(item);
+      return;
+    }
     if (action === 'cancel') {
       openCancelAppointmentDialog(this.dialog, item).subscribe((cancelled) => {
         if (cancelled) {
@@ -286,7 +303,13 @@ export class AgendaPage {
       )
       .subscribe({
         next: () => {
-          this.notify(DONE_MESSAGES[action]);
+          if (action === 'complete' && this.isDentist) {
+            this.notifyWithOffer(DONE_MESSAGES.complete, 'Escribir nota', () =>
+              this.writeNote(item),
+            );
+          } else {
+            this.notify(DONE_MESSAGES[action]);
+          }
           this.reload();
         },
         error: (error: unknown) => {
@@ -300,12 +323,28 @@ export class AgendaPage {
       });
   }
 
-  private run(id: string, action: Exclude<AppointmentAction, 'cancel'>): Observable<Appointment> {
+  /** The note does not show in the agenda, so there is nothing to load again. */
+  private writeNote(item: AgendaItem): void {
+    openVisitNoteDialog(this.dialog, item)
+      .pipe(filter((note) => note !== undefined))
+      .subscribe(() =>
+        this.notifyWithOffer('Nota guardada.', 'Ver notas', () => {
+          void this.router.navigate(['/pacientes', item.patientId, 'notas']);
+        }),
+      );
+  }
+
+  private run(id: string, action: Exclude<StatusAction, 'cancel'>): Observable<Appointment> {
     return action === 'complete' ? this.api.complete(id) : this.api.markNoShow(id);
   }
 
   private notify(message: string): void {
     this.snackBar.open(message, 'Cerrar', { duration: SNACK_BAR_MS });
+  }
+
+  private notifyWithOffer(message: string, label: string, run: () => void): void {
+    this.offer = this.snackBar.open(message, label, { duration: OFFER_SNACK_BAR_MS });
+    this.offer.onAction().subscribe(run);
   }
 
   /** Today is the default, so it is left out of the URL. */
