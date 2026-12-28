@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IScheduleBlockRepository, ScheduleBlockRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
         services.AddScoped<IMedicalHistoryRepository, MedicalHistoryRepository>();
+        services.AddScoped<IOdontogramRepository, OdontogramRepository>();
 
         return services;
     }

@@ -536,3 +536,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Un paciente sin historia responde 200 con los campos vacíos**, y no 404, para que 404 signifique siempre que el paciente no existe.
 - **`PUT` crea o reemplaza la historia completa**, también de pacientes inactivos, como la edición de sus datos.
 **Motivo:** dar a cada rol solo los datos clínicos que necesita, con una regla de escritura única.
+
+### Odontograma en la API (1d-04b)
+- **El autor y la fecha no se aceptan del cliente:** el odontólogo se busca por el usuario del token (`IDentistRepository.GetByUserIdAsync`) y la fecha sale de `ClinicClock`. Un usuario con rol Dentist sin ficha de odontólogo recibe `VALIDATION`.
+- **Un cambio por petición**, como se usará en la pantalla (tocar una cara y elegir su estado). Guardar varios juntos se puede agregar después sin romper este endpoint.
+- **Cualquier odontólogo registra cambios en cualquier paciente**, sin exigir una cita previa: ninguna regla lo pide y cada cambio deja constancia de su autor.
+- **`GET` devuelve el estado actual y el historial juntos:** el estado se calcula a partir de todos los cambios, así que separarlos no ahorraría lecturas. Los nombres de los odontólogos (también inactivos) son los actuales, como en la agenda.
+- **No hay `PUT` ni `DELETE`** (RN-14): una corrección es un cambio nuevo.
+- **Pieza fuera de la numeración FDI: 422 `RN-13`.** Una cara o un estado con un nombre desconocido da 400 `VALIDATION`, porque se rechaza al leer el JSON.
+**Motivo:** que el historial clínico sea confiable y que la pantalla del odontograma se arme con una sola petición.

@@ -20,6 +20,9 @@ internal sealed class FakeDentistRepository : IDentistRepository
     public Task<Dentist?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_dentists.SingleOrDefault(d => d.Id == id));
 
+    public Task<Dentist?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_dentists.SingleOrDefault(d => d.UserId == userId));
+
     public Task<IReadOnlyList<Dentist>> ListAsync(bool includeInactive, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Dentist>>(_dentists
             .Where(d => includeInactive || d.IsActive)

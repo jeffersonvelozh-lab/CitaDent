@@ -11,6 +11,9 @@ public sealed class DentistRepository(CitaDentDbContext context) : IDentistRepos
     public Task<Dentist?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Dentists.SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
 
+    public Task<Dentist?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        context.Dentists.SingleOrDefaultAsync(d => d.UserId == userId, cancellationToken);
+
     public async Task<IReadOnlyList<Dentist>> ListAsync(
         bool includeInactive,
         CancellationToken cancellationToken = default)
