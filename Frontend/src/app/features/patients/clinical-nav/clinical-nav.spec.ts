@@ -36,6 +36,7 @@ describe('ClinicalNav', () => {
     expect(links).toEqual([
       ['Odontograma', '/pacientes/p-1/odontograma', 'false'],
       ['Historia clínica', '/pacientes/p-1/historia', 'true'],
+      ['Notas', '/pacientes/p-1/notas', 'false'],
     ]);
     expect(element.querySelectorAll('.content')).toHaveLength(1);
   });

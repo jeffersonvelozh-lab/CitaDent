@@ -587,3 +587,9 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Varias notas por cita:** las notas no se editan, así que una corrección es otra nota. Por eso el índice no es único.
 - **`GET` devuelve `appointmentStartsAt`**, para mostrar de qué consulta es la nota sin otra petición. Las citas de una página se leen en una sola consulta.
 **Motivo:** saber qué se hizo en cada consulta y que lo firme quien atendió, sin obligar a que toda nota tenga una cita.
+
+### Pestaña de notas clínicas (1d-06b)
+- **Desde esta pestaña se escriben notas sueltas.** Las de una consulta se escribirán desde la agenda (1d-06c), donde la cita ya está elegida; elegirla aquí exigiría un endpoint con las citas del paciente. Las que sí tienen cita muestran la fecha de la consulta.
+- **La página va en la URL (`?page=2`)**, como en la lista de pacientes. Si la página ya no existe, se pasa a la última.
+- **Al guardar se vuelve a la primera página**, donde está la nota nueva. Si la lista no se puede actualizar, se avisa que la nota sí se guardó, para que nadie la escriba dos veces.
+**Motivo:** leer el historial rápido y escribir sin sorpresas, porque una nota no se edita ni se borra.

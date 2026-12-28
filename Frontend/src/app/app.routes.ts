@@ -79,6 +79,16 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'pacientes/:id/notas',
+        title: 'Notas clínicas · CitaDent',
+        canActivate: [roleGuard('Admin', 'Dentist')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/patients/clinical-notes/clinical-notes-page/clinical-notes-page').then(
+            (m) => m.ClinicalNotesPage,
+          ),
+      },
+      {
         path: 'catalogos',
         loadComponent: () =>
           import('./features/catalogs/catalogs-page/catalogs-page').then((m) => m.CatalogsPage),

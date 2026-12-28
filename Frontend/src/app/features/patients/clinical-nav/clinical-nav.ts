@@ -41,6 +41,14 @@ import { AuthService } from '../../../core/auth/auth.service';
       display: block;
       padding-top: var(--space-4);
     }
+
+    /* The three tabs fit on a phone, instead of hiding one behind the scroll arrows. */
+    @media (max-width: 30rem) {
+      nav a.mat-mdc-tab-link.mdc-tab {
+        min-width: 0;
+        padding-inline: var(--space-2);
+      }
+    }
   `,
 })
 export class ClinicalNav {
@@ -50,5 +58,6 @@ export class ClinicalNav {
   protected readonly tabs = [
     { path: 'odontograma', label: 'Odontograma' },
     { path: 'historia', label: 'Historia clínica' },
+    { path: 'notas', label: 'Notas' },
   ] as const;
 }

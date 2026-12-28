@@ -1,0 +1,99 @@
+.back {
+  margin: 0 0 var(--space-2);
+}
+
+h1 {
+  margin-bottom: var(--space-1);
+}
+
+.subtitle,
+.hint {
+  color: var(--color-text-muted);
+}
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-error);
+  background: #fdecea;
+  border-radius: var(--radius);
+
+  p {
+    margin: 0;
+  }
+}
+
+form,
+.notes,
+mat-paginator {
+  max-width: 48rem;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-4);
+
+  .hint {
+    margin: var(--space-2) 0;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.empty {
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.notes {
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin-bottom: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    margin: 0 0 var(--space-2);
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  .visit {
+    padding: 0 var(--space-2);
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    border-radius: var(--radius);
+  }
+
+  .text {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line; // Keeps the line breaks the dentist wrote.
+  }
+}
+
+mat-paginator {
+  background: transparent;
+}
