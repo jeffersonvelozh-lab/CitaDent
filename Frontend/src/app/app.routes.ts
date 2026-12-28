@@ -69,6 +69,16 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'pacientes/:id/historia',
+        title: 'Historia clínica · CitaDent',
+        canActivate: [roleGuard('Admin', 'Dentist')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/patients/medical-history/medical-history-page/medical-history-page').then(
+            (m) => m.MedicalHistoryPage,
+          ),
+      },
+      {
         path: 'catalogos',
         loadComponent: () =>
           import('./features/catalogs/catalogs-page/catalogs-page').then((m) => m.CatalogsPage),

@@ -1,0 +1,92 @@
+<p class="back"><a routerLink="/pacientes">← Volver a pacientes</a></p>
+
+<h1>Historia clínica</h1>
+@if (subtitle(); as text) {
+  <p class="subtitle">{{ text }}</p>
+}
+
+<app-clinical-nav [patientId]="patientId">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Cargando historia clínica" />
+  }
+
+  @if (loadError(); as message) {
+    <div class="alert" role="alert">
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="retry()">Reintentar</button>
+    </div>
+  } @else if (editing()) {
+    @if (saveError(); as message) {
+      <div class="alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field appearance="outline" class="blood-type">
+        <mat-label>Tipo de sangre</mat-label>
+        <mat-select formControlName="bloodType">
+          <mat-option value="">{{ notRecorded }}</mat-option>
+          @for (type of bloodTypes; track type[0]) {
+            <mat-option [value]="type[0]">{{ type[1] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @for (field of textFields; track field.name) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ field.label }}</mat-label>
+          <textarea
+            matInput
+            [formControlName]="field.name"
+            rows="3"
+            [maxlength]="textMaxLength"
+          ></textarea>
+          @if (field.hint) {
+            <mat-hint>{{ field.hint }}</mat-hint>
+          }
+          <mat-hint align="end" class="counter"
+            >{{ form.controls[field.name].value.length }} / {{ textMaxLength }}</mat-hint
+          >
+          <mat-error>Usa como máximo {{ textMaxLength }} caracteres.</mat-error>
+        </mat-form-field>
+      }
+
+      <p class="hint">
+        Guardar reemplaza toda la historia; la versión anterior no se conserva. Un campo vacío queda
+        como «{{ notRecorded }}».
+      </p>
+
+      <div class="actions">
+        <button mat-button type="button" class="cancel" (click)="cancel()" [disabled]="saving()">
+          Cancelar
+        </button>
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar historia' }}
+        </button>
+      </div>
+    </form>
+  } @else if (history()) {
+    @if (isEmpty()) {
+      <p class="empty">Este paciente aún no tiene historia clínica registrada.</p>
+    }
+
+    <dl class="fields">
+      @for (field of fields(); track field.label) {
+        <div [class.allergy]="field.alert">
+          <dt>
+            @if (field.alert) {
+              <span aria-hidden="true">⚠</span>
+            }
+            {{ field.label }}
+          </dt>
+          <dd [class.missing]="field.value === null">{{ field.value ?? notRecorded }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (canEdit) {
+      <button mat-flat-button type="button" class="edit" (click)="edit()">Editar</button>
+    }
+  }
+</app-clinical-nav>

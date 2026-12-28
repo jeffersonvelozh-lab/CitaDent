@@ -571,3 +571,10 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **El diálogo solo ofrece lo que la API acepta** para esa parte (`SURFACE_CONDITIONS` o `WHOLE_TOOTH_CONDITIONS`) y desactiva el estado actual, para no llenar el historial de repetidos. La API sí acepta repetir un estado: es una regla de la pantalla.
 - **Después de registrar se vuelve a pedir el odontograma completo**, en vez de agregar el cambio en memoria, para traer también lo que haya registrado un colega. El gráfico sigue en pantalla, con la misma pieza y las mismas filas. Si esa recarga falla, se avisa que el cambio sí se guardó y se ofrece actualizar, para que nadie lo registre dos veces.
 **Motivo:** registrar rápido y con pocas posibilidades de error, porque una corrección siempre deja rastro (RN-14).
+
+### Pantalla de la historia clínica (1d-05c)
+- **Abre en modo lectura, con un botón "Editar" para el odontólogo.** Guardar reemplaza la historia completa y no se conserva la versión anterior, así que conviene evitar cambios accidentales. El Admin usa la misma vista sin el botón, y Recepción no entra (guard por rol, además de la API).
+- **Vacío se muestra como "Sin registro"**, distinto de "Ninguna conocida": lo primero es que no se sabe, lo segundo es que ya se preguntó. Las alergias registradas se destacan, salvo que el texto sea exactamente "Ninguna conocida".
+- **Pestañas "Odontograma" e "Historia clínica"** (`clinical-nav`) en las dos pantallas. Recepción no las ve, porque solo tiene acceso al odontograma.
+- **Sin aviso de edición simultánea:** si dos personas editan la misma historia, gana la última en guardar. Detectarlo exige control de concurrencia en el backend.
+**Motivo:** que lo importante (las alergias) se vea primero y que editar sea una acción deliberada.

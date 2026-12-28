@@ -21,8 +21,9 @@ import {
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { toErrorMessage } from '../../../../core/errors/api-error';
-import { ageOn, clinicToday, formatDateTime } from '../../../../core/time/clinic-date';
-import { DOCUMENT_TYPE_LABELS, Patient } from '../../patient.models';
+import { clinicToday, formatDateTime } from '../../../../core/time/clinic-date';
+import { ClinicalNav } from '../../clinical-nav/clinical-nav';
+import { Patient, patientSummary } from '../../patient.models';
 import { isMinor } from '../../patient-validators';
 import { PatientsApi } from '../../patients-api';
 import { OdontogramApi } from '../odontogram-api';
@@ -47,7 +48,14 @@ const SNACK_BAR_MS = 4000;
  */
 @Component({
   selector: 'app-odontogram-page',
-  imports: [RouterLink, MatButtonModule, MatCheckboxModule, MatProgressBarModule, OdontogramChart],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatProgressBarModule,
+    ClinicalNav,
+    OdontogramChart,
+  ],
   templateUrl: './odontogram-page.html',
   styleUrl: './odontogram-page.scss',
 })
@@ -62,7 +70,7 @@ export class OdontogramPage {
   private readonly reload$ = new Subject<void>();
   private readonly refresh$ = new Subject<void>();
   private readonly today = clinicToday();
-  private readonly patientId = this.route.snapshot.paramMap.get('id') ?? '';
+  protected readonly patientId = this.route.snapshot.paramMap.get('id') ?? '';
 
   /** The API enforces it too. */
   protected readonly canRecord = inject(AuthService).hasRole('Dentist');
@@ -82,16 +90,7 @@ export class OdontogramPage {
 
   protected readonly subtitle = computed(() => {
     const patient = this.patient();
-    if (patient === null) {
-      return '';
-    }
-    const age = ageOn(patient.birthDate, this.today);
-    return [
-      `${patient.firstName} ${patient.lastName}`,
-      `${DOCUMENT_TYPE_LABELS[patient.documentType]} ${patient.documentNumber}`,
-      age === 1 ? '1 año' : `${age} años`,
-      ...(patient.isActive ? [] : ['inactivo']),
-    ].join(' · ');
+    return patient === null ? '' : patientSummary(patient, this.today);
   });
 
   protected readonly detail = computed(() => {

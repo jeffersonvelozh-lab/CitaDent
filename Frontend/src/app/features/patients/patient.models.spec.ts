@@ -1,4 +1,10 @@
-import { Patient, PatientFormValue, toPatientFormValue, toPatientRequest } from './patient.models';
+import {
+  Patient,
+  PatientFormValue,
+  patientSummary,
+  toPatientFormValue,
+  toPatientRequest,
+} from './patient.models';
 
 describe('patient form mapping', () => {
   const formValue: PatientFormValue = {
@@ -64,5 +70,29 @@ describe('patient form mapping', () => {
       guardianName: '',
       guardianPhone: '',
     });
+  });
+});
+
+describe('patientSummary', () => {
+  const patient: Patient = {
+    id: 'p-1',
+    documentType: 'Passport',
+    documentNumber: 'AB12345',
+    firstName: 'Ana',
+    lastName: 'Pérez',
+    birthDate: '2024-05-20',
+    phone: null,
+    email: null,
+    address: null,
+    guardianName: 'Rosa Mora',
+    guardianPhone: '0991234567',
+    isActive: true,
+  };
+
+  it('says who the patient is in one line', () => {
+    expect(patientSummary(patient, '2025-12-28')).toBe('Ana Pérez · Pasaporte AB12345 · 1 año');
+    expect(patientSummary({ ...patient, isActive: false }, '2026-12-28')).toBe(
+      'Ana Pérez · Pasaporte AB12345 · 2 años · inactivo',
+    );
   });
 });
