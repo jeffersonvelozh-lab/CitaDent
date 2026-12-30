@@ -119,6 +119,11 @@ describe('LoginPage', () => {
 
   it.each([
     [401, 'AUTH-INVALID-CREDENTIALS', 'Correo o contraseña incorrectos.'],
+    [
+      429,
+      'TOO-MANY-ATTEMPTS',
+      'Demasiados intentos de inicio de sesión. Espera un minuto e intenta de nuevo.',
+    ],
     [400, 'VALIDATION', 'Algunos datos no son válidos. Revisa el formulario.'],
     [0, '', 'No se pudo conectar con el servidor.'],
     [500, 'INTERNAL', 'Ocurrió un error en el servidor. Intenta de nuevo.'],

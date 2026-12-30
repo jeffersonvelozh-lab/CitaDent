@@ -56,6 +56,9 @@ public sealed class CitaDentApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Seed:Admin:FullName", "Administración de Prueba");
         builder.UseSetting("Seed:Admin:Password", SeedAdminPassword);
 
+        // All the tests of a class share one address; LoginRateLimitTests sets its own low limit.
+        builder.UseSetting("LoginRateLimit:PermitLimit", "10000");
+
         // Adds the test-only endpoints used by the authorization tests.
         builder.ConfigureTestServices(services => services
             .AddControllers()

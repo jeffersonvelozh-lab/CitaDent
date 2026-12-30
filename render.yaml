@@ -36,3 +36,6 @@ services:
       # Render ends HTTPS at its proxy; this makes the API trust X-Forwarded-Proto.
       - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
         value: "true"
+      # The client's address, for the login limit. Cloudflare, in front of Render, always overwrites this header.
+      - key: ForwardedHeaders__ClientIpHeader
+        value: CF-Connecting-IP

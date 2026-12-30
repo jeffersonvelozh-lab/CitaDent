@@ -612,3 +612,12 @@ La API lee y escribe los enums por su nombre (`"documentType": "Cedula"`), con `
 - **Etiqueta:** `fase-1d` (anotada) en el commit de cierre, solo en local hasta que Jefferson decida subirla.
 - **Deudas** (detalle en "Límites conocidos" de `docs/traspaso.md`): sin control de edición simultánea en la historia; la base no impide alterar notas ni odontograma a quien tenga acceso directo; un solo estado de pieza completa a la vez; y la agenda no marca qué citas ya tienen nota.
 **Motivo:** dejar la parte clínica completa, probada y documentada antes de publicarla y empezar la Fase 2.
+
+### Límite de intentos de login (mvp-06)
+- **10 intentos por minuto y por IP** en `POST /api/auth/login`, con el rate limiter de ASP.NET Core: ventana fija y sin cola. Se configura en `LoginRateLimit` (`appsettings.json`). Cuenta también los logins correctos, porque se decide antes de revisar la contraseña; así también se ahorra el costo de PBKDF2.
+- **Al superarlo responde 429** con `ProblemDetails`, `code: TOO-MANY-ATTEMPTS` y `Retry-After`.
+- **La IP real se lee de `CF-Connecting-IP`** (`ForwardedHeaders__ClientIpHeader` en `render.yaml`), que escribe Cloudflare, delante de Render. Se descartó `X-Forwarded-For`: ASP.NET toma su último valor, que puede ser el de un proxy, y el primero podría falsificarlo el cliente. Sin `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, como en local, la cabecera se ignora.
+- **Pendiente de comprobar en Render:** que esa cabecera llegue a la API. Si no llega, el límite puede ser común para todos los visitantes. Los pasos están en la sección 5 de `docs/despliegue.md`.
+- **Las direcciones IPv6 se agrupan por red /64**, para que cambiar de dirección dentro de la misma red no evite el límite.
+- **Límites:** el contador vive en memoria (se reinicia con el servicio y no se comparte entre copias), un consultorio con una sola IP pública comparte los 10 intentos, y un ataque repartido entre muchas IP no se frena; eso pediría un límite por cuenta.
+**Motivo:** frenar la fuerza bruta contra las contraseñas en una demo pública, sin agregar paquetes ni servicios.
