@@ -7,6 +7,7 @@
 export const ERROR_CODES = [
   'VALIDATION',
   'AUTH-INVALID-CREDENTIALS',
+  'TOO-MANY-ATTEMPTS',
   'NOT-FOUND',
   'DUPLICATE',
   'LAST-ADMIN',
@@ -38,6 +39,8 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   VALIDATION: 'Algunos datos no son válidos. Revisa el formulario.',
   'AUTH-INVALID-CREDENTIALS': 'Correo o contraseña incorrectos.',
+  'TOO-MANY-ATTEMPTS':
+    'Demasiados intentos de inicio de sesión. Espera un minuto e intenta de nuevo.',
   'NOT-FOUND': 'El registro no existe o ya no está disponible.',
   DUPLICATE: 'Ya existe un registro con esos datos.',
   'LAST-ADMIN': 'Debe quedar al menos un administrador activo.',
@@ -93,6 +96,7 @@ export const STATUS_MESSAGES = {
   unauthorized: 'Tu sesión expiró. Inicia sesión de nuevo.',
   forbidden: 'No tienes permiso para realizar esta acción.',
   notFound: 'No se encontró lo que buscabas.',
+  tooManyRequests: 'Demasiadas solicitudes. Espera un minuto e intenta de nuevo.',
   server: 'Ocurrió un error en el servidor. Intenta de nuevo.',
   unknown: 'No se pudo completar la operación. Intenta de nuevo.',
 } as const;

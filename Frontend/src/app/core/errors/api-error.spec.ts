@@ -24,6 +24,7 @@ describe('error messages', () => {
   const backendCodes = [
     'VALIDATION',
     'AUTH-INVALID-CREDENTIALS',
+    'TOO-MANY-ATTEMPTS',
     'NOT-FOUND',
     'DUPLICATE',
     'LAST-ADMIN',
@@ -98,6 +99,7 @@ describe('error messages', () => {
       [401, STATUS_MESSAGES.unauthorized],
       [403, STATUS_MESSAGES.forbidden],
       [404, STATUS_MESSAGES.notFound],
+      [429, STATUS_MESSAGES.tooManyRequests],
       [500, STATUS_MESSAGES.server],
       [503, STATUS_MESSAGES.server],
       [418, STATUS_MESSAGES.unknown],

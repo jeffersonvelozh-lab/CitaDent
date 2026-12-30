@@ -72,6 +72,9 @@ function messageForStatus(status: number): string {
   if (status === 404) {
     return STATUS_MESSAGES.notFound;
   }
+  if (status === 429) {
+    return STATUS_MESSAGES.tooManyRequests;
+  }
   if (status >= 500) {
     return STATUS_MESSAGES.server;
   }
