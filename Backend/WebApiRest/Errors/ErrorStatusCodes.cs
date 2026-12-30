@@ -12,6 +12,7 @@ public static class ErrorStatusCodes
 {
     public const string ValidationCode = "VALIDATION";
     public const string InternalCode = "INTERNAL";
+    public const string TooManyAttemptsCode = "TOO-MANY-ATTEMPTS";
 
     public const int DefaultStatus = StatusCodes.Status422UnprocessableEntity;
 
@@ -22,6 +23,9 @@ public static class ErrorStatusCodes
 
         // Failed login.
         [LoginHandler.InvalidCredentialsCode] = StatusCodes.Status401Unauthorized,
+
+        // Too many login attempts from the same address.
+        [TooManyAttemptsCode] = StatusCodes.Status429TooManyRequests,
 
         // Generic use case errors: a record that does not exist, a unique value already taken.
         [ApplicationErrorCodes.NotFound] = StatusCodes.Status404NotFound,

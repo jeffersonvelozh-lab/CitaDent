@@ -39,6 +39,14 @@ Render aplica los cambios de `render.yaml` solo si el Blueprint tiene activa la 
 - `recepcion.demo@citadent.test` inicia sesión con la contraseña de demostración de `render.yaml`, agenda y cancela una cita.
 - Recargar `/pacientes` mantiene la pantalla.
 - Tras **Restart service**, los datos no se duplican.
+- **Límite de login por IP real.** Haz los tres pasos dentro del mismo minuto:
+  1. Desde un PC con Git Bash, envía 11 intentos vacíos (cuentan igual y no gastan CPU en revisar contraseñas). Los primeros 10 responden 400 y el último 429:
+
+     ```
+     for i in $(seq 11); do curl -s -o /dev/null -w "%{http_code}\n" -H "Content-Type: application/json" -d '{}' https://<servicio>.onrender.com/api/auth/login; done
+     ```
+  2. Repite una petición agregando `-H "X-Forwarded-For: 198.51.100.7"`, y otra con `-H "CF-Connecting-IP: 198.51.100.7"`: ninguna debe responder 400 (eso significaría que la cabecera falsa evita el límite).
+  3. Inicia sesión desde un celular con datos móviles: debe funcionar. Si muestra "Demasiados intentos", la API no recibe la IP real y el límite es común para todos; revisa `ForwardedHeaders__ClientIpHeader` en Render.
 
 ## Si no arranca
 Mira **Logs** en Render:

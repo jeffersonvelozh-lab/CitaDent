@@ -28,6 +28,7 @@ builder.Services.AddOpenApi(options =>
 });
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddCitaDentAuthorization();
+builder.Services.AddLoginRateLimiting(builder.Configuration);
 builder.Services.AddCitaDentErrorHandling();
 builder.Services.AddApplication();
 
@@ -62,6 +63,9 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseFrontendFiles();
+
+// Before the authentication, so a rejected attempt costs nothing more. Only the login has a limit.
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

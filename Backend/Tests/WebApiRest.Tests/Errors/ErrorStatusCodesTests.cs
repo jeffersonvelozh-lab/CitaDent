@@ -8,6 +8,7 @@ public class ErrorStatusCodesTests
     [Theory]
     [InlineData("VALIDATION", 400)]
     [InlineData("AUTH-INVALID-CREDENTIALS", 401)]
+    [InlineData("TOO-MANY-ATTEMPTS", 429)]
     [InlineData("NOT-FOUND", 404)]
     [InlineData("DUPLICATE", 409)]
     [InlineData("LAST-ADMIN", 409)]

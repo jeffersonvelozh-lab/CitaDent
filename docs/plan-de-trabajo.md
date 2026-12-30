@@ -106,6 +106,7 @@ Objetivo: la aplicación publicada en un hosting gratuito, con datos ficticios. 
 - `[x] mvp-04` **Primer despliegue.** Elegir el hosting, crear los servicios y la base gestionada, y publicar. CA: se puede iniciar sesión y agendar una cita desde la URL pública.
 - `[X] mvp-05a` **Prueba de humo en la CI y publicación automática.** Trabajo `e2e` de Playwright en la CI y `autoDeployTrigger: checksPass` en `render.yaml`. CA: un cambio en `main` con la CI en verde se publica solo; con la CI en rojo, no.
 - `[x] mvp-05b` **Cierre del hito.** README (estado, enlace a la demo y cuentas de prueba), `docs/traspaso.md` y entrada de cierre en `docs/decisiones.md`.
+- `[x] mvp-06` **Límite de intentos de login.** Rate limiter de ASP.NET Core en `POST /api/auth/login`, por IP real detrás del proxy de Render. CA: al superar el límite responde 429, con pruebas de integración; el frontend muestra un mensaje en español; las pruebas existentes y la de humo siguen en verde. Falta comprobar la IP real en Render después de publicar (`docs/despliegue.md`, sección 5).
 
 ---
 
